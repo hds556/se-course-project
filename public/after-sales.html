@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>我的售后 · 拾物小店</title>
+  <link rel="stylesheet" href="/catalog.css">
+  <link rel="stylesheet" href="/after-sales.css">
+  <script src="/shop.js" defer></script>
+  <script src="/after-sales.js" defer></script>
+</head>
+<body data-after-sales-role="customer">
+<header><a class="brand" href="/">拾物小店 <small>AFTER-SALES</small></a><nav id="user-nav"></nav></header>
+<main>
+  <section class="intro compact"><p class="eyebrow">我的售后</p><h1>让每一次购买都有回应</h1><p>已发货或交易完成的订单，可从「我的订单」选择具体商品申请售后。处理完成与已关闭的记录也会保留。</p></section>
+  <p id="after-notice" role="status" aria-live="polite" hidden></p>
+  <section id="after-apply" class="panel after-apply" hidden>
+    <h2>申请售后</h2>
+    <p id="apply-line" class="muted">正在核对订单明细…</p>
+    <form id="after-form" class="stack" novalidate hidden>
+      <label>售后标题 *<input id="after-title" name="title" required placeholder="例如：收到的商品有破损"><small class="muted">最多 128 个字符。</small><small data-after-error="title" role="alert"></small></label>
+      <label>详细说明（选填）<textarea name="description" rows="4" maxlength="4000" placeholder="请描述商品的情况，方便卖家了解问题。"></textarea><small data-after-error="description" role="alert"></small></label>
+      <label>问题图片（选填）<input id="after-images" name="images" type="file" multiple accept="image/png,image/jpeg,.png,.jpg,.jpeg"><small class="muted">最多 9 张 JPG / PNG，单张不超过 5 MiB。</small><small data-after-error="images" role="alert"></small></label>
+      <div id="after-preview" class="image-preview"></div>
+      <p data-after-error="form" role="alert"></p>
+      <div class="actions"><button id="after-submit" type="submit">提交申请</button><a href="/orders.html">返回我的订单</a></div>
+    </form>
+  </section>
+  <section class="panel"><div class="section-heading"><h2>全部售后记录</h2><button id="after-refresh" type="button" class="secondary">刷新</button></div><p class="muted">按申请时间倒序显示。待处理的申请可以撤销，关闭后保留原记录。</p><div id="after-list"><p class="muted">正在加载售后记录…</p></div></section>
+</main>
+<footer>拾物小店 · 我的售后</footer>
+</body>
+</html>

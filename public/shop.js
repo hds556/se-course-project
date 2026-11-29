@@ -80,10 +80,10 @@ async function mountUserNav(selector = '#user-nav') {
   if (!nav) return;
   const me = await currentCustomer();
   nav.innerHTML = me
-    ? `<a href="/cart.html">购物车</a><a href="/favorites.html">我的收藏</a><a href="/orders.html">我的订单</a><a href="/addresses.html">收货地址</a>`
+    ? `<a href="/cart.html">购物车</a><a href="/favorites.html">我的收藏</a><a href="/orders.html">我的订单</a><a href="/after-sales.html">我的售后</a><a href="/addresses.html">收货地址</a>`
       + `<span class="muted">当前用户：${esc(me.username)}</span>`
       + `<a href="#" id="nav-logout">退出登录</a><a href="/admin.html">卖家后台 ↗</a>`
-    : `<a href="/cart.html">购物车</a><a href="/favorites.html">我的收藏</a><a href="/orders.html">我的订单</a><a href="/addresses.html">收货地址</a>`
+    : `<a href="/cart.html">购物车</a><a href="/favorites.html">我的收藏</a><a href="/orders.html">我的订单</a><a href="/after-sales.html">我的售后</a><a href="/addresses.html">收货地址</a>`
       + `<a href="${LOGIN_PAGE}">客户登录</a><a href="/register.html">注册</a><a href="/admin.html">卖家后台 ↗</a>`;
   const logout = document.querySelector('#nav-logout');
   if (logout) {

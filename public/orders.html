@@ -53,11 +53,13 @@ function statusClass(status) {
  * （payable / confirmable / logisticsAvailable / cancellable）。
  */
 function row(order) {
+  const afterSalesAllowed = ['shipped', 'completed'].includes(order.status);
   const lines = order.items.map(line => `<tr>
       <td>${esc(line.productName)}</td>
       <td>${money(line.unitPriceCents)}</td>
       <td>${line.quantity}</td>
       <td>${money(line.subtotalCents)}</td>
+      <td>${afterSalesAllowed && line.id ? `<a class="button-link secondary" href="/after-sales.html?orderId=${encodeURIComponent(order.id)}&orderItemId=${encodeURIComponent(line.id)}">申请售后</a>` : '<span class="muted">—</span>'}</td>
     </tr>`).join('');
 
   const ops = [];
@@ -99,7 +101,7 @@ function row(order) {
     </summary>
     <div class="order-detail">
       <table class="orders-table">
-        <thead><tr><th>商品名称</th><th>下单单价</th><th>数量</th><th>小计</th></tr></thead>
+        <thead><tr><th>商品名称</th><th>下单单价</th><th>数量</th><th>小计</th><th>售后</th></tr></thead>
         <tbody>${lines}</tbody>
       </table>
       ${facts.length ? `<p class="order-facts">${facts.join(' · ')}</p>` : ''}

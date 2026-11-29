@@ -283,7 +283,9 @@ public class CatalogService {
 
     private void changeStock(ProductEntity product, long stock) {
         if (stock < 0) throw bad("stock", "库存必须为非负整数");
-        if (stock == 0 && product.getStatus() != ProductStatus.withdrawn) rejectPaidOrders(product.getId(), "将库存改为 0");
+        // Both stock endpoints share this check, including manually withdrawn legacy rows.
+        // The enclosing ShopWriteTransaction keeps the order check and stock write atomic.
+        if (stock == 0) rejectPaidOrders(product.getId(), "将库存改为 0");
         product.setStock(stock);
         if (product.getStatus() == ProductStatus.withdrawn) return;
         if (stock > 0) {
