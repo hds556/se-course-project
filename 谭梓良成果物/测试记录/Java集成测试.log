@@ -1,0 +1,8 @@
+[INFO] Running com.coursewise.shopping.AfterSaleIntegrationTest
+[INFO] Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 31.06 s -- in com.coursewise.shopping.AfterSaleIntegrationTest
+[INFO] Running com.coursewise.shopping.StockAdjustmentIntegrationTest
+[INFO] Tests run: 32, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 20.84 s -- in com.coursewise.shopping.StockAdjustmentIntegrationTest
+[INFO] Tests run: 58, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:33 min
+[INFO] Finished at: 2026-11-29T13:54:13+08:00
