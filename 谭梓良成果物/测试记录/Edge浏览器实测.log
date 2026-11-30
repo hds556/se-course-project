@@ -1,9 +1,0 @@
-REAL Edge http://127.0.0.1:3197; isolated product#1 order#1 line#1
-PNG 01-改后已发货订单明细售后入口.png
-PNG 02-改后售后申请表与图片.png
-PNG 03-改后买家待处理与关闭记录.png
-PNG 04-改后卖家申请详情及处理操作.png
-PNG 05-改后已支付订单阻止库存调零.png
-PNG 06-改后原渠道退款结果.png
-PNG 07-改后买家已完成与关闭记录.png
-PASS: shipped-line entry, title required, real multipart image, closed retention, pending seller detail/image, paid-order zero-stock guard, original-channel refund and completed readonly history. 0 page errors.

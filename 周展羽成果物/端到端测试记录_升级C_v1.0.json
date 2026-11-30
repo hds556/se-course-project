@@ -1,0 +1,61 @@
+{
+  "base": "http://127.0.0.1:3000",
+  "branch": "projectc4 (fe989fd)",
+  "results": [
+    {
+      "id": "C5-E-01",
+      "result": "PASS",
+      "detail": "register+login via UI, nav shows username"
+    },
+    {
+      "id": "C5-E-02",
+      "result": "PASS",
+      "detail": "address added & set default visible in list"
+    },
+    {
+      "id": "C5-E-03",
+      "result": "PASS",
+      "detail": "cart->checkout(address auto)->payment(4 channels)->paid; orders page shows 已支付=true"
+    },
+    {
+      "id": "C5-E-04",
+      "result": "PASS",
+      "detail": "stock->0 blocked while paid order exists; notice seen=true"
+    },
+    {
+      "id": "C5-E-05",
+      "result": "PASS",
+      "detail": "advance x3 via UI, shipped with trackingNo"
+    },
+    {
+      "id": "C5-E-06",
+      "result": "PASS",
+      "detail": "logistics page shows tracking info"
+    },
+    {
+      "id": "C5-E-07",
+      "result": "PASS",
+      "detail": "confirm receipt -> 交易完成 shown in orders page"
+    },
+    {
+      "id": "C5-E-08",
+      "result": "PASS",
+      "detail": "entry=true, applyFormReady=true, listShowsTitle=true, pending=true"
+    },
+    {
+      "id": "C5-E-09",
+      "result": "PASS",
+      "detail": "seller refund clicked=true; completed shown=true"
+    },
+    {
+      "id": "C5-E-10",
+      "result": "PASS",
+      "detail": "re-apply + withdraw clicked=true; closed shown=true"
+    }
+  ],
+  "summary": {
+    "pass": 10,
+    "fail": 0,
+    "total": 10
+  }
+}
