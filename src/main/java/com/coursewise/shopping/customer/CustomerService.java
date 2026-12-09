@@ -44,6 +44,7 @@ public class CustomerService {
     private final IntentRepository intents;
     private final ProductRepository products;
     private final com.coursewise.shopping.repository.AddressRepository addresses;
+    private final com.coursewise.shopping.ShopWriteTransaction writes;
     private final SCryptPasswordEncoder passwordEncoder = SCryptPasswordEncoder.defaultsForSpringSecurity_v5_8();
 
     /** 客户会话：token -> customerId，存内存，重启失效需重新登录（与卖家会话一致，T-12）。 */
@@ -51,18 +52,29 @@ public class CustomerService {
 
     public CustomerService(ObjectMapper mapper, CustomerRepository customers,
                            IntentRepository intents, ProductRepository products,
-                           com.coursewise.shopping.repository.AddressRepository addresses) {
+                           com.coursewise.shopping.repository.AddressRepository addresses,
+                           com.coursewise.shopping.ShopWriteTransaction writes) {
         this.mapper = mapper;
         this.customers = customers;
         this.intents = intents;
         this.products = products;
         this.addresses = addresses;
+        this.writes = writes;
     }
 
     // ==================== FR-C-04 注册 ====================
 
-    @Transactional
     public ObjectNode register(String username, String password, String phone, String defaultPlace) {
+        return register(username, password, phone, defaultPlace, null);
+    }
+
+    public ObjectNode register(String username, String password, String phone, String defaultPlace, String email) {
+        return writes.execute(() -> registerCustomer(username, password, phone, defaultPlace, email));
+    }
+
+    private ObjectNode registerCustomer(String username, String password, String phone, String defaultPlace, String email) {
+        try { email = CustomerEmails.normalize(email); }
+        catch (IllegalArgumentException e) { throw error(HttpStatus.BAD_REQUEST, "email", e.getMessage()); }
         if (username == null || username.trim().isEmpty()) {
             throw error(HttpStatus.BAD_REQUEST, "username", "用户名为必填项");
         }
@@ -87,7 +99,13 @@ public class CustomerService {
             // T-24：统一提示，不泄露账号是否存在以外的信息
             throw error(HttpStatus.CONFLICT, "username", "该用户名已被占用");
         }
-        CustomerEntity customer = new CustomerEntity();
+        CustomerEntity customer = email == null ? new CustomerEntity() : customers.findByEmail(email).orElseGet(CustomerEntity::new);
+        if (customer.getId() != null && !customer.isPendingClaim()) {
+            throw error(HttpStatus.CONFLICT, "email", "该邮箱已绑定客户账号");
+        }
+        customer.setEmail(email);
+        customer.setPendingClaim(false);
+        customer.setNickname(username);
         customer.setUsername(username);
         customer.setPasswordHash(passwordEncoder.encode(password));
         customer.setPhone(phone);
@@ -113,7 +131,9 @@ public class CustomerService {
     @Transactional(readOnly = true)
     public String login(String username, String password) {
         CustomerEntity customer = customers.findByUsername(username == null ? "" : username.trim()).orElse(null);
-        if (customer == null || !passwordEncoder.matches(password == null ? "" : password, customer.getPasswordHash())) {
+        if (customer == null || customer.isPendingClaim() || customer.getPasswordHash() == null
+                || customer.getPasswordHash().isEmpty()
+                || !passwordEncoder.matches(password == null ? "" : password, customer.getPasswordHash())) {
             throw error(HttpStatus.UNAUTHORIZED, null, "用户名或密码错误");
         }
         String token = java.util.UUID.randomUUID().toString();
@@ -138,6 +158,7 @@ public class CustomerService {
         ObjectNode view = mapper.createObjectNode();
         view.put("id", customer.getId());
         view.put("username", customer.getUsername());
+        view.put("email", customer.getEmail());
         view.put("phone", customer.getPhone());
         view.put("defaultPlace", customer.getDefaultPlace() == null ? "未设置" : customer.getDefaultPlace());
         view.put("registeredAt", customer.getRegisteredAt());
