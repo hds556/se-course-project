@@ -8,12 +8,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -32,12 +28,6 @@ import java.util.regex.Pattern;
  */
 @Service
 public class MerchantChatService {
-
-    /** 推荐商品数量上限（FR-X-03 规则 1）。 */
-    private static final int MAX_RECOMMENDATIONS = 3;
-
-    /** 同价位段判定：±30%（FR-X-03 规则 2）。 */
-    private static final double PRICE_BAND = 0.30d;
 
     /** 提示词里最多注入几个商品的事实块，避免超出上下文。 */
     private static final int MAX_CONTEXT_PRODUCTS = 3;
@@ -68,13 +58,15 @@ public class MerchantChatService {
             """;
 
     private final AgentProductFeed feed;
+    private final AgentRecommendationService recommendations;
     private final DeepSeekChatClient llm;
     private final AgentProperties properties;
     private final ObjectMapper mapper;
 
-    public MerchantChatService(AgentProductFeed feed, DeepSeekChatClient llm,
-                               AgentProperties properties, ObjectMapper mapper) {
+    public MerchantChatService(AgentProductFeed feed, AgentRecommendationService recommendations,
+                               DeepSeekChatClient llm, AgentProperties properties, ObjectMapper mapper) {
         this.feed = feed;
+        this.recommendations = recommendations;
         this.llm = llm;
         this.properties = properties;
         this.mapper = mapper;
@@ -88,9 +80,11 @@ public class MerchantChatService {
      * @param context   {@code product_id}（可选，支持 id 或 SKU-<id>）与 {@code history}（可选）
      */
     public ObjectNode chat(String sessionId, String question, JsonNode context) {
+        String requestedProductId = requestedProductId(context);
         List<ProductEntity> history = historyProducts(context);
-        ProductEntity anchor = anchorProduct(context, question, history);
-        List<ProductEntity> relevant = relevantProducts(anchor, question);
+        ProductEntity anchor = anchorProduct(context, question, history, requestedProductId != null);
+        boolean explicitProductMissing = requestedProductId != null && anchor == null;
+        List<ProductEntity> relevant = explicitProductMissing ? List.of() : relevantProducts(anchor, question);
 
         boolean wantsOrder = ORDER_INTENT.matcher(question).find() && !isProductSearchQuestion(question);
         String answer;
@@ -106,17 +100,25 @@ public class MerchantChatService {
         result.put("session_id", sessionId);
         result.put("answer", answer);
         ArrayNode array = result.putArray("products");
-        recommend(anchor, relevant).forEach(array::add);
+        recommendations.recommend(anchor, relevant, explicitProductMissing).forEach(array::add);
         result.put("answered_by", llm.configured() ? properties.getLlm().getModel() : "builtin-retrieval");
         return result;
     }
 
     // ==================== 上下文解析（全部经 AgentProductFeed） ====================
 
-    /** 优先级：上下文商品 id → 历史对话最近关联商品 → 问题中出现的商品名。 */
-    private ProductEntity anchorProduct(JsonNode context, String question, List<ProductEntity> history) {
-        ProductEntity fromContext = productFromContext(context);
-        if (fromContext != null) return fromContext;
+    private String requestedProductId(JsonNode context) {
+        if (context == null || !context.isObject()) return null;
+        JsonNode node = context.path("product_id");
+        if (node.isMissingNode() || node.isNull()) return null;
+        String value = node.asText("").trim();
+        return value.isEmpty() ? null : value;
+    }
+
+    /** 优先级：显式上下文商品 id → 历史对话最近关联商品 → 问题中出现的商品名。 */
+    private ProductEntity anchorProduct(JsonNode context, String question, List<ProductEntity> history,
+                                        boolean hasExplicitProductId) {
+        if (hasExplicitProductId) return productFromContext(context);
         if (!history.isEmpty()) return history.get(history.size() - 1);
         return productByName(question);
     }
@@ -276,55 +278,6 @@ public class MerchantChatService {
         return "抱歉，" + subject + "我这边不承担。商家智能体只负责答疑，不能替您生成订单或收款。"
                 + "请您回到平台购物智能体完成加入购物车与结算下单，订单生成后在商城网页里完成支付即可。"
                 + (anchor == null ? "" : "如果您想确认规格或库存，我可以继续帮您核对。");
-    }
-
-    // ==================== 推荐（候选集来自 feed，必是在售有货真实商品） ====================
-
-    /**
-     * 推荐优先级（FR-X-03）：同类别 → 同价位段（±30%）→ 同类别其他 → 本次命中商品，最多 3 个。
-     *
-     * <p>候选池来自 {@link AgentProductFeed#allDiscoverable()}，即 feed 的可发现全集，
-     * 因此推荐出的 id 一定能在 {@code GET /api/agent/feed} 中查到。
-     * 商品无浏览量字段（属需求 14342，非本次范围），同层级用「库存充足度 + id」作稳定排序。
-     */
-    private List<String> recommend(ProductEntity anchor, List<ProductEntity> relevant) {
-        List<ProductEntity> pool = anchor == null
-                ? relevant
-                : feed.allDiscoverable().stream()
-                .filter(p -> !p.getId().equals(anchor.getId()))
-                .toList();
-
-        Comparator<ProductEntity> byStock = Comparator
-                .comparingLong((ProductEntity p) -> p.getStock() == null ? 0L : p.getStock()).reversed()
-                .thenComparing(ProductEntity::getId, Comparator.reverseOrder());
-
-        Set<Long> picked = new LinkedHashSet<>();
-        if (anchor == null) {
-            pool.forEach(p -> picked.add(p.getId()));
-        } else {
-            Long categoryId = anchor.getCategoryId();
-            // 1) 同类别
-            pool.stream().filter(p -> categoryId != null && categoryId.equals(p.getCategoryId()))
-                    .sorted(byStock).forEach(p -> picked.add(p.getId()));
-            // 2) 同价位段 ±30%
-            long base = anchor.getPriceCents();
-            long low = (long) Math.floor(base * (1 - PRICE_BAND));
-            long high = (long) Math.ceil(base * (1 + PRICE_BAND));
-            pool.stream().filter(p -> p.getPriceCents() >= low && p.getPriceCents() <= high)
-                    .sorted(byStock).forEach(p -> picked.add(p.getId()));
-            // 3) 仍不足则用本次命中的相关商品补齐
-            if (picked.size() < MAX_RECOMMENDATIONS) {
-                relevant.stream().filter(p -> !p.getId().equals(anchor.getId()))
-                        .forEach(p -> picked.add(p.getId()));
-            }
-        }
-
-        List<String> result = new ArrayList<>();
-        for (Long id : picked) {
-            if (result.size() >= MAX_RECOMMENDATIONS) break;
-            result.add(String.valueOf(id));
-        }
-        return result;
     }
 
     // ==================== 小工具 ====================
