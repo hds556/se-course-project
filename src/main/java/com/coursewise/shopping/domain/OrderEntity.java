@@ -33,6 +33,13 @@ public class OrderEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** 一次结算最多生成一张订单，数据库唯一约束作为事务串行化以外的兜底。 */
+    @Column(name = "checkout_session_id", length = 64)
+    private String checkoutSessionId;
+
+    public String getCheckoutSessionId() { return checkoutSessionId; }
+    public void setCheckoutSessionId(String value) { checkoutSessionId = value; }
+
     @Column(name = "customer_id", nullable = false)
     private Long customerId;
 

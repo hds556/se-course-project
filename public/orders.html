@@ -122,6 +122,14 @@ async function load(keepNotice) {
   const box = document.querySelector('#content');
   if (!keepNotice) setNotice('#notice', '');
   try {
+    const focusedId = new URLSearchParams(location.search).get('orderId');
+    if (focusedId) {
+      const order = await request(`/api/orders/${encodeURIComponent(focusedId)}`);
+      box.innerHTML = row(order) + '<p><a href="/orders.html">查看全部订单</a></p>';
+      box.querySelector('details').open = true;
+      document.querySelector('#pagination').innerHTML = '';
+      return;
+    }
     const data = await request(`/api/orders?page=${page}&size=10`);
     if (!data.items.length) {
       box.innerHTML = '<div class="empty"><h2>还没有订单</h2>'
