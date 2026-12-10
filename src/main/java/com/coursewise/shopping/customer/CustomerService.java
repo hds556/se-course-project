@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -149,6 +150,14 @@ public class CustomerService {
         Long id = session == null ? null : sessions.get(session);
         if (id == null) throw error(HttpStatus.UNAUTHORIZED, null, "未登录");
         return customers.findById(id).orElseThrow(() -> error(HttpStatus.UNAUTHORIZED, null, "未登录"));
+    }
+
+    /** 解析已登录客户 ID；未登录或会话无效时返回 empty，不抛异常。 */
+    @Transactional(readOnly = true)
+    public Optional<Long> resolveCustomerId(String session) {
+        Long id = session == null ? null : sessions.get(session);
+        if (id == null) return Optional.empty();
+        return customers.findById(id).map(CustomerEntity::getId);
     }
 
     /** 当前登录客户的公开视图（不含密码哈希）。 */
