@@ -46,6 +46,10 @@ public class ProductEntity {
     @Column(nullable = false, columnDefinition = "bigint default 0")
     private long version;
 
+    /** 商品浏览量（FR-X-01 / IC-X-01）：纯统计字段，非负，不参与库存与订单计算。 */
+    @Column(name = "view_count", nullable = false, columnDefinition = "bigint default 0")
+    private long viewCount;
+
     public String getDescriptionText() { return descriptionText; }
     public void setDescriptionText(String value) { descriptionText = value; }
     public Long getCategoryId() { return categoryId; }
@@ -57,6 +61,11 @@ public class ProductEntity {
     public String getImagesJson() { return imagesJson; }
     public void setImagesJson(String value) { imagesJson = value; }
     public long getVersion() { return version; }
+    public long getViewCount() { return viewCount; }
+    public void setViewCount(long value) {
+        if (value < 0) throw new IllegalArgumentException("浏览量不能为负数");
+        viewCount = value;
+    }
 
     /** 形如 /uploads/p<时间戳>-<随机>.jpg */
     @Column(nullable = false, length = 255)
