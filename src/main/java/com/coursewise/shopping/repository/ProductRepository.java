@@ -48,6 +48,14 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long>, o
             """, nativeQuery = true)
     int restoreStock(@Param("id") Long id, @Param("qty") int qty);
 
+    /**
+     * 商品浏览量原子自增（FR-X-01 / BR-X-01）：纯统计字段，刻意不改 {@code version}，
+     * 避免买家浏览页面触发卖家编辑乐观锁 409 冲突。
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "UPDATE product SET view_count = COALESCE(view_count, 0) + 1 WHERE id = :id", nativeQuery = true)
+    int incrementViewCount(@Param("id") Long id);
+
     boolean existsByCategoryId(Long categoryId);
 
     List<ProductEntity> findByStatusIn(java.util.Collection<ProductStatus> statuses);

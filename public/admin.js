@@ -18,7 +18,7 @@ async function loadCategories(){tree=await api('/api/admin/categories');const op
 function row(c,child){return `<div class="category-row ${child?'child':''}"><span>${child?'└ ':''}${esc(c.name)}</span><div class="actions"><button class="secondary" data-rename="${c.id}">重命名</button><button class="secondary" data-delete="${c.id}">删除</button></div></div>`;}
 function productCells(p){
  const category=[p.category?.parentName,p.category?.name].filter(Boolean).map(esc).join(' / ')||'—';
- return `<td>${esc(p.name)}</td><td>¥${(p.priceCents/100).toFixed(2)}</td><td>${category}</td><td>${esc(p.stock??'—')}</td>`;
+ return `<td>${esc(p.name)}</td><td>¥${(p.priceCents/100).toFixed(2)}</td><td>${category}</td><td>${esc(p.stock??'—')}</td><td>${esc(p.viewCount??0)}</td>`;
 }
 async function loadInventory(){
  const page=inventoryPage, request=++inventoryRequest;
@@ -27,7 +27,7 @@ async function loadInventory(){
  const pages=Math.max(1,result.totalPages);
  if(page>pages){inventoryPage=pages;return loadInventory();}
  inventoryItems=result.items;
- $('#inventory-body').innerHTML=inventoryItems.length?inventoryItems.map(p=>`<tr>${productCells(p)}<td>${states[p.status]||esc(p.status)}</td><td><div class="actions product-actions"><button class="secondary" data-edit="${esc(p.id)}">编辑</button><button class="secondary" data-stock="${esc(p.id)}">调整库存</button><button class="secondary" data-withdraw="${esc(p.id)}">手动下架</button></div></td></tr>`).join(''):'<tr><td colspan="6">暂无在售商品。可发布新商品，或为历史商品中的售罄商品调整库存。</td></tr>';
+ $('#inventory-body').innerHTML=inventoryItems.length?inventoryItems.map(p=>`<tr>${productCells(p)}<td>${states[p.status]||esc(p.status)}</td><td><div class="actions product-actions"><button class="secondary" data-edit="${esc(p.id)}">编辑</button><button class="secondary" data-stock="${esc(p.id)}">调整库存</button><button class="secondary" data-withdraw="${esc(p.id)}">手动下架</button></div></td></tr>`).join(''):'<tr><td colspan="7">暂无在售商品。可发布新商品，或为历史商品中的售罄商品调整库存。</td></tr>';
  $('#admin-pagination').innerHTML=`<button class="secondary" id="admin-prev" ${page<=1?'disabled':''}>上一页</button><span>第 ${page} / ${pages} 页，共 ${result.total} 件</span><button class="secondary" id="admin-next" ${page>=pages?'disabled':''}>下一页</button>`;
  $('#admin-prev').onclick=()=>{inventoryPage=page-1;loadInventory().catch(e=>notice(e.message,true));};
  $('#admin-next').onclick=()=>{inventoryPage=page+1;loadInventory().catch(e=>notice(e.message,true));};
@@ -41,7 +41,7 @@ async function loadHistory(){
   const why=offlineReasons[p.offlineReason]||states[p.status]||'—';
   const action=canAdjustOffline(p)?`<button class="secondary" data-stock="${esc(p.id)}">调整库存</button>`:'<span class="muted">仅查看</span>';
   return `<tr>${productCells(p)}<td>${why}</td><td>${esc(fmtTime(p.offlineAt))}</td><td><div class="actions product-actions">${action}</div></td></tr>`;
- }).join(''):'<tr><td colspan="7">暂无历史商品。</td></tr>';
+ }).join(''):'<tr><td colspan="8">暂无历史商品。</td></tr>';
 }
 const loadProductLists=()=>Promise.all([loadInventory(),loadHistory()]);
 $('#refresh').onclick=()=>loadInventory().catch(e=>notice(e.message,true));

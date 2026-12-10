@@ -12,6 +12,12 @@ services:
       SHOP_HOST: 0.0.0.0
       SHOP_PORT: 3000
       # DEFAULT_SELLER_PASSWORD: change-me-1234
+      # 智能体接入配置（公网部署时通过宿主机环境变量或 deploy/.env 注入，严禁明文写入仓库）
+      SHOP_AGENT_BASE_URL: ${SHOP_AGENT_BASE_URL:-}
+      SHOP_AGENT_API_KEY: ${SHOP_AGENT_API_KEY:-}
+      SHOP_LLM_BASE_URL: ${SHOP_LLM_BASE_URL:-https://api.siliconflow.cn/v1}
+      SHOP_LLM_MODEL: ${SHOP_LLM_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+      SHOP_LLM_API_KEY: ${SHOP_LLM_API_KEY:-}
     restart: unless-stopped
 
 volumes:
