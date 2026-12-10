@@ -29,6 +29,24 @@ public class CustomerEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** 可选邮箱；智能体订单按邮箱归属，旧账号无需补填。 */
+    @Column(length = 254)
+    private String email;
+
+    @Column(length = 128)
+    private String nickname;
+
+    /** 待认领客户没有密码，不允许登录；注册同邮箱时原地认领，保留订单归属。 */
+    @Column(name = "pending_claim")
+    private Boolean pendingClaim = false;
+
+    public String getEmail() { return email; }
+    public void setEmail(String value) { email = value; }
+    public String getNickname() { return nickname; }
+    public void setNickname(String value) { nickname = value; }
+    public boolean isPendingClaim() { return Boolean.TRUE.equals(pendingClaim); }
+    public void setPendingClaim(boolean value) { pendingClaim = value; }
+
     /** 用户名：唯一，登录凭证（BR-14）。唯一性由服务层校验 + 列级 unique 兜底。 */
     @Column(nullable = false, length = 64, unique = true)
     private String username;

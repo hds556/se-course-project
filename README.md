@@ -66,7 +66,27 @@ Java 17 + Spring Boot 3.4 + Spring Data JPA + SQLite，前端为原生 HTML / CS
 java -jar target\shopping-system-1.0.0.jar
 ```
 
-测试位于 `src/test/java`，当前覆盖售后流程（`AfterSaleIntegrationTest`）与库存调整（`StockAdjustmentIntegrationTest`）。
+测试位于 `src/test/java`，覆盖售后、库存调整、智能体发现/feed、商家问答、配置接线、结算下单及旧数据库升级。本次全量执行 113 项测试，全部通过。
+
+## 智能体结算接口（开发 B，第 6 次迭代）
+
+在 `projectDa` 的发现文档、feed 和 Bearer 鉴权基础上，新增 #14326～#14329 的结算闭环：
+
+| 方法 | 路径 | 成功响应 |
+| --- | --- | --- |
+| POST | `/checkout_sessions` | 201，创建 `in_progress` 会话 |
+| GET | `/checkout_sessions/{id}` | 200，完整会话状态 |
+| POST | `/checkout_sessions/{id}` | 200，更新商品/买家并重算金额 |
+| POST | `/checkout_sessions/{id}/complete` | 200，生成订单，转 `completed` |
+| POST | `/checkout_sessions/{id}/cancel` | 200，转 `canceled` |
+
+所有接口要求 `Authorization: Bearer <key>` 和 `API-Version: 2026-11-19`；所有 POST 还要求 `Idempotency-Key`。在本地私有配置或环境变量 `SHOP_AGENT_API_KEY` 中配置调用密钥即可，结算接口无需大模型密钥。
+
+创建、更新、取消会话均不扣库存，只有完成下单才在同一事务内扣库存、创建普通订单并完成会话。重复同键请求重放原响应并带 `Idempotent-Replayed: true`；更换键再次完成同一会话返回 409 与原订单。会话及幂等记录持久化到 SQLite。
+
+订单按 `buyer.email` 关联客户；未知邮箱自动建立不能登录的待认领客户。客户注册时填写同一邮箱，即可认领并查看、支付、跟踪原订单。注册页已增加可选邮箱，旧注册调用保持兼容。
+
+详细字段、请求示例、错误与验收说明见 [开发 B 工作汇报](文档/开发B/第6次迭代-开发B-工作汇报.md)。专项测试：`./mvnw.cmd -Dtest=AgentCheckoutIntegrationTest,AgentCheckoutSchemaUpgradeTest test`。
 
 ## Docker 部署
 

@@ -28,7 +28,7 @@ public class CustomerController {
     @ResponseStatus(HttpStatus.CREATED)
     public ObjectNode register(@RequestBody Map<String, String> body) {
         return customers.register(body.get("username"), body.get("password"),
-                body.get("phone"), body.get("defaultPlace"));
+                body.get("phone"), body.get("defaultPlace"), body.get("email"));
     }
 
     /** FR-C-05 登录：凭用户名 + 密码；失败统一提示"用户名或密码错误"（T-13）。 */
