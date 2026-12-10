@@ -18,20 +18,23 @@ async function render() {
       const images = product.images.length ? product.images : ['/placeholder.svg'];
       const sellable = product.status === 'active';
       const stockLeft = Number(product.stock || 0);
-      $('#detail').innerHTML = `<div class="detail-top"><a href="/" id="back">← 返回商品列表</a><span class="status">${sellable ? '在售' : '已下架'}</span></div><div class="detail-layout"><div><img class="main-image" src="${escapeHtml(images[0])}" alt="${escapeHtml(product.name)}"><div class="thumbnails">${images.map((src,i)=>`<button type="button" aria-label="查看第 ${i+1} 张图片" aria-pressed="${i===0}" data-image="${escapeHtml(src)}"><img src="${escapeHtml(src)}" alt="商品图片 ${i+1}"></button>`).join('')}</div></div><div class="detail-copy"><p class="muted">${escapeHtml(product.category.parentName)} / ${escapeHtml(product.category.name)}</p><h2>${escapeHtml(product.name)}</h2><p class="money">${money(product.priceCents)}</p><p>可售库存：${stockLeft} 件</p><div class="description"><h3>商品描述</h3>${product.description || '<p class="muted">暂无商品描述</p>'}</div></div></div>`;
+      $('#detail').innerHTML = `<div class="detail-top"><a href="/" id="back">← 返回商品列表</a><span class="status">${sellable ? '在售' : '已下架'}</span></div><div class="detail-layout"><div><img class="main-image" src="${escapeHtml(images[0])}" alt="${escapeHtml(product.name)}"><div class="thumbnails">${images.map((src,i)=>`<button type="button" aria-label="查看第 ${i+1} 张图片" aria-pressed="${i===0}" data-image="${escapeHtml(src)}"><img src="${escapeHtml(src)}" alt="商品图片 ${i+1}"></button>`).join('')}</div></div><div class="detail-copy"><p class="muted">${escapeHtml(product.category.parentName)} / ${escapeHtml(product.category.name)}</p><h2>${escapeHtml(product.name)}</h2><p class="money">${money(product.priceCents)}</p><p>可售库存：${stockLeft} 件 · 浏览量：${Number(product.viewCount || 0)} 次</p><div class="description"><h3>商品描述</h3>${product.description || '<p class="muted">暂无商品描述</p>'}</div></div></div>`;
       document.querySelectorAll('[data-image]').forEach(button=>button.onclick=()=>{ $('.main-image').src=button.dataset.image; document.querySelectorAll('[data-image]').forEach(b=>b.setAttribute('aria-pressed',String(b===button))); });
       $('#back').onclick = event => { event.preventDefault(); const next=new URLSearchParams(location.search);next.delete('product');navigate(next); };
       await mountActions(product, sellable, stockLeft);
       return;
     }
     $('#query').value = params.get('q') || ''; $('#category').value = params.get('categoryId') || '';
+    const sortValue = params.get('sort') === 'hot' ? 'hot' : 'latest';
+    if ($('#sort')) $('#sort').value = sortValue;
     const query = new URLSearchParams();
     for (const key of ['q','categoryId','page']) if (params.get(key)) query.set(key,params.get(key));
+    if (sortValue === 'hot') query.set('sort', 'hot');
     $('#list').innerHTML = '<p class="muted">正在加载在售商品…</p>';
     const data = await api(`/api/products?${query}`);
     if (sequence !== requestId) return;
-    $('#result-count').textContent = `共 ${data.total} 件在售商品`;
-    $('#list').innerHTML = data.items.length ? data.items.map(p=>`<a class="listing" href="?product=${p.id}"><img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy"><div class="listing-body"><span class="category">${escapeHtml(p.category.parentName)} / ${escapeHtml(p.category.name)}</span><h2>${escapeHtml(p.name)}</h2><span class="money">${money(p.priceCents)}</span></div></a>`).join('') : '<div class="empty">没有找到在售商品，请调整关键词或类别后重试。</div>';
+    $('#result-count').textContent = `共 ${data.total} 件在售商品${sortValue === 'hot' ? '（按热度降序）' : ''}`;
+    $('#list').innerHTML = data.items.length ? data.items.map(p=>`<a class="listing" href="?product=${p.id}"><img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy"><div class="listing-body"><span class="category">${escapeHtml(p.category.parentName)} / ${escapeHtml(p.category.name)}</span><h2>${escapeHtml(p.name)}</h2><div class="listing-meta"><span class="money">${money(p.priceCents)}</span><span class="view-count">浏览 ${Number(p.viewCount || 0)}</span></div></div></a>`).join('') : '<div class="empty">没有找到在售商品，请调整关键词或类别后重试。</div>';
     document.querySelectorAll('.listing').forEach(link=>link.onclick=event=>{ event.preventDefault(); const next=new URLSearchParams(location.search); next.set('product',new URL(link.href).searchParams.get('product')); navigate(next); });
     $('#pagination').innerHTML = `<button class="secondary" id="previous" ${data.page<=1?'disabled':''}>上一页</button><span>第 ${data.page} / ${Math.max(1,data.totalPages)} 页</span><button class="secondary" id="next" ${data.page>=data.totalPages?'disabled':''}>下一页</button>`;
     $('#previous').onclick=()=>changePage(data.page-1); $('#next').onclick=()=>changePage(data.page+1);
@@ -124,8 +127,9 @@ async function mountActions(product, sellable, stockLeft) {
 
 function navigate(params) { history.pushState(null,'',`/?${params}`); render(); }
 function changePage(page) { const params=new URLSearchParams(location.search);params.set('page',page);navigate(params); }
-$('#search-form').onsubmit=event=>{event.preventDefault();const params=new URLSearchParams();if($('#query').value.trim())params.set('q',$('#query').value.trim());if($('#category').value)params.set('categoryId',$('#category').value);navigate(params);};
+$('#search-form').onsubmit=event=>{event.preventDefault();const params=new URLSearchParams();if($('#query').value.trim())params.set('q',$('#query').value.trim());if($('#category').value)params.set('categoryId',$('#category').value);if($('#sort')&&$('#sort').value==='hot')params.set('sort','hot');navigate(params);};
 $('#category').onchange=()=>$('#search-form').requestSubmit();
+if($('#sort'))$('#sort').onchange=()=>$('#search-form').requestSubmit();
 $('#reset').onclick=()=>{navigate(new URLSearchParams());};
 window.onpopstate=render;
 api('/api/categories').then(tree=>{ $('#category').innerHTML='<option value="">全部类别</option>'+tree.map(parent=>`<optgroup label="${escapeHtml(parent.name)}">${parent.children.map(child=>`<option value="${child.id}">${escapeHtml(child.name)}</option>`).join('')}</optgroup>`).join('');render(); }).catch(error=>{$('#message').textContent=error.message;render();});
