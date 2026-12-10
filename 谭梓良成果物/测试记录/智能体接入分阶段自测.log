@@ -1,0 +1,35 @@
+====================================================================
+智能体接入分阶段自测报告 | 目标地址: http://127.0.0.1:13002
+====================================================================
+
+[PASS] 阶段 1 · 商品发现与 Feed
+  - [PASS] GET /.well-known/acp.json (免鉴权发现文档): 200 (250ms), services=['product_feed', 'carts', 'checkout'], 公网可达=False
+  - [PASS] Feed 鉴权与版本契约校验: 缺失 Bearer -> 401 UNAUTHORIZED；版本不匹配 -> 400 INVALID_PARAMS
+  - [PASS] GET /api/agent/feed (商品 Feed): 200 (45ms), 可发现商品 6 件, 整数分与库存>0校验通过
+  [提示] 当前基地址为本机回环地址，提交到课程平台登记前请替换为公网 HTTPS/HTTP 地址。
+
+[PENDING] 阶段 2 · 协议购物车 Cart
+  - [PENDING] Cart 4 端点探测 (/carts): 当前分支返回 HTTP 404（等待开发 C 合入 /carts 接口后即可通过阶段 2）
+
+[PASS] 阶段 3 · 结算会话 Checkout
+  - [PASS] Checkout 会话创建/幂等/检索/更新/取消: session=cs_0a95aa95-bf0d-4a1e-b57a-86ad2f82f1ac (48ms), 幂等重放与 405 取消边界通过
+  - [PASS] POST /checkout_sessions/{id}/complete (下单闭环): 生成订单 id=1 (49ms), 重复 complete 返回 409 ORDER_ALREADY_EXISTS
+
+[PASS] 阶段 4 · 商家智能体答疑与推荐
+  - [PASS] POST /api/agent/chat (答疑与真实推荐): 200 (21ms <= 10000ms), answered_by=builtin-retrieval, 推荐=['6']
+  - [PASS] 不编造推荐与不承担下单边界: 不存在商品 products=[]；下单请求明确拒绝并引导回平台智能体
+
+[PASS] 仓库明文密钥扫描: 已扫描 126 个文件，发现泄露 0 处
+
+平台「商家接入」页登记参考表（6+ 项信息）:
+  小组编号: 第 2 组
+  商城名称: 在线购物系统（第二组 · 拾物小店）
+  发现文档地址: http://127.0.0.1:13002/.well-known/acp.json
+  商品 feed 地址: http://127.0.0.1:13002/api/agent/feed
+  购物车地址: http://127.0.0.1:13002/carts
+  结算地址: http://127.0.0.1:13002/checkout_sessions
+  商家智能体地址: http://127.0.0.1:13002/api/agent/chat
+  API Key（脱敏展示）: demo****-key (长度 18)
+  能力标签: product_feed, carts, checkout, merchant_chat
+
+已写入结构化自测报告: C:\Users\67446\.gemini\antigravity\scratch\se-course-project-Dd\谭梓良成果物\测试记录\智能体接入自测报告.json
