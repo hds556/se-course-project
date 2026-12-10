@@ -1,147 +1,51 @@
-# 在线购物系统
+# 在线购物系统 · 第六次阶段性评审（谭梓良）
 
-Java 17 + Spring Boot 3.4 + Spring Data JPA + SQLite，前端为原生 HTML / CSS / JavaScript。系统覆盖买家购物全链路（浏览、收藏、购物车、下单、支付、物流、售后）与卖家经营后台（商品、类别、订单、客户、售后）。
+本分支 `projectDd` 以 `projectDb` 为基础，完成智能体接入迭代的开发 D 三项任务：商品热度统计与排序、智能体个性化商品推荐，以及平台商家接入登记与分阶段自测。
 
-## 功能概览
+## 我完成的三项工作
 
-**买家端**
+| 需求 | 本次改动 |
+| --- | --- |
+| #14342 商品热度统计与热度排序 | 打开买家端商品详情时原子累计浏览量，游客按会话去重、已登录客户 24 小时内只计一次，不改商品版本号且兼容旧库升级；列表页支持切换「按热度排序」（默认最新发布顺序不变），卖家后台在售与历史列表均展示浏览量。 |
+| #14344 智能体个性化商品推荐 | 在 `POST /api/agent/chat` 原有 `products` 字段上实现三层推荐：同类别高热度 → 同价位段（±30%）高热度 → 当前商品同类别其他在售商品（最多 3 件）。候选集严格取自商品 Feed，咨询已下架或不存在商品时返回空数组，不新增任何 HTTP 端点。 |
+| #14331 平台商家接入登记与自测 | 梳理平台「商家接入」登记信息与公网部署环境变量方案（`deploy/docker-compose.yml` + `deploy/.env.example`），新增一键分阶段自测与明文密钥扫描脚本 `scripts/agent_self_test.py`，确保仓内无明文密钥泄露。 |
 
-- 商品列表：二级类别筛选、名称/描述搜索、分页。
-- 商品详情：多图、富文本描述与内嵌图片；在售可下单，售罄或下架不可见。
-- 客户注册 / 登录 / 退出：会话为 HttpOnly Cookie `customer_session`，与卖家会话互相独立。
-- 收货地址簿：新增、编辑、设默认、删除。
-- 收藏与购物车：收藏幂等，购物车可改数量、删除、勾选下单。
-- 提交订单：从勾选购物车项生成订单，下单前可预览金额与逐商品缺货结果。
-- 支付：四种渠道（银行卡、信用卡、支付宝、微信），模拟支付成功/失败，重复提交幂等。
-- 确认收货与物流查询：物流轨迹为模拟数据（已发货 / 运输中 / 已签收）。
-- 取消订单：发货前客户可自行取消，已付款段原路退款。
-- 售后：按订单明细申请（仅退款 / 退货退款 / 换货），可上传凭证图片，可自行撤销。
+## 工作成果
 
-**卖家端**
+- **功能实现**。已完成商品浏览热度、推荐排序和商家接入自测能力，零新增接口端点、零明文密钥入库。[查看实现说明](谭梓良成果物/README.md) · [平台接入登记表与自测清单](谭梓良成果物/平台商家接入登记表与自测清单.md)
+- **前后对比**。对比了列表排序下拉框、卖家后台浏览量列以及智能体对在售/已下架商品的推荐结果。[改造前截图](谭梓良成果物/截图/改造前) · [改造后截图](谭梓良成果物/截图/改造后)
+- **测试结果**。11 个集成测试类共 122 条用例全部通过（既有 113 条无回归 + 开发 D 新增 9 条专项），分阶段自测覆盖阶段 1/3/4 与密钥扫描（0 处泄露），并标注阶段 2 待开发 C 合入 `/carts` 后验证。[测试记录](谭梓良成果物/测试记录)
 
-- 登录、修改密码：密码以 SCrypt 哈希存储，旧 `scrypt:<salt>:<hex>` 格式仍可校验。
-- 商品管理：发布（0～9 张 JPG/PNG 图片）、编辑内容、调库存、手动下架、查看下架商品。
-- 库存调零自动转「售罄下架」，补货后自动恢复在售；手动下架无重新上架路径。
-- 版本号（`version`）校验，避免陈旧编辑覆盖他人修改。
-- 两级类别维护：类别被商品引用时禁止直接删除。
-- 订单处理：按商品或按客户查询订单、单步推进状态、取消订单（回补库存并原路退款）。
-- 客户档案：查看客户列表与单个客户的购买历史。
-- 售后处理：仅退款、退货退款（收到退货）、换货完成。
+## 本地运行与自测
 
-## 订单状态机
-
-```
-客户下单 placed → 待支付 pending_payment → 已支付 paid → 商家确认 confirmed
-→ 备货完成 packed → 开始发货 shipped → 交易完成 completed（终态）
-
-任意可取消状态 → 已取消 cancelled（终态）
-```
-
-- 客户可取消：`placed` / `pending_payment` / `paid` / `confirmed` / `packed`；未付款段无退款，已付款段原路退款。
-- 卖家可取消：除 `completed` 外的全部状态。
-- 卖家只能推进 `paid` → `confirmed` → `packed` → `shipped`，一次一格，跳过或回退返回 409。
-- 推进到「开始发货」时物流单号必填，物流公司选填（默认顺丰）。
-- 客户确认收货：`shipped` → `completed`，终态不可逆，重复提交幂等。
-- 系统唯一超时机制：下单起 24h 未支付自动取消并回补库存（周期扫描，默认每 60 秒）。
-
-> 迭代 1~3 的「购买意向 + 冻结 + 交易」流程已整体废弃。相关旧接口（`/api/product`、`/api/intents`、`/api/admin/freeze`、`/api/admin/trade/**` 等）统一返回 `410 Gone`，请使用新版商品与订单接口。
-
-## 运行与测试
-
-需要 JDK 17；Maven 无需单独安装，项目自带 Wrapper。
-
-```powershell
-.\mvnw.cmd test
-.\mvnw.cmd spring-boot:run
-```
-
-- 买家页面：<http://localhost:3000/>
-- 卖家后台：<http://localhost:3000/admin.html>（未登录跳转登录页）
-- 初始卖家账号 `admin`，默认密码 `admin1234`；可在首次初始化时通过环境变量 `DEFAULT_SELLER_PASSWORD` 覆盖。
-
-打包与运行：
+项目使用 Java 17、Spring Boot 3.4 和 SQLite。Windows 下在项目根目录执行：
 
 ```powershell
 .\mvnw.cmd package
 java -jar target\shopping-system-1.0.0.jar
 ```
 
-测试位于 `src/test/java`，覆盖售后、库存调整、智能体发现/feed、商家问答、配置接线、结算下单及旧数据库升级。本次全量执行 113 项测试，全部通过。
-
-## 智能体结算接口（开发 B，第 6 次迭代）
-
-在 `projectDa` 的发现文档、feed 和 Bearer 鉴权基础上，新增 #14326～#14329 的结算闭环：
-
-| 方法 | 路径 | 成功响应 |
-| --- | --- | --- |
-| POST | `/checkout_sessions` | 201，创建 `in_progress` 会话 |
-| GET | `/checkout_sessions/{id}` | 200，完整会话状态 |
-| POST | `/checkout_sessions/{id}` | 200，更新商品/买家并重算金额 |
-| POST | `/checkout_sessions/{id}/complete` | 200，生成订单，转 `completed` |
-| POST | `/checkout_sessions/{id}/cancel` | 200，转 `canceled` |
-
-所有接口要求 `Authorization: Bearer <key>` 和 `API-Version: 2026-11-19`；所有 POST 还要求 `Idempotency-Key`。在本地私有配置或环境变量 `SHOP_AGENT_API_KEY` 中配置调用密钥即可，结算接口无需大模型密钥。
-
-创建、更新、取消会话均不扣库存，只有完成下单才在同一事务内扣库存、创建普通订单并完成会话。重复同键请求重放原响应并带 `Idempotent-Replayed: true`；更换键再次完成同一会话返回 409 与原订单。会话及幂等记录持久化到 SQLite。
-
-订单按 `buyer.email` 关联客户；未知邮箱自动建立不能登录的待认领客户。客户注册时填写同一邮箱，即可认领并查看、支付、跟踪原订单。注册页已增加可选邮箱，旧注册调用保持兼容。
-
-详细字段、请求示例、错误与验收说明见 [开发 B 工作汇报](文档/开发B/第6次迭代-开发B-工作汇报.md)。专项测试：`./mvnw.cmd -Dtest=AgentCheckoutIntegrationTest,AgentCheckoutSchemaUpgradeTest test`。
-
-## Docker 部署
+- 买家端：<http://127.0.0.1:3000/>（可通过「排序方式」切换默认排序或「按热度排序」）
+- 卖家后台：<http://127.0.0.1:3000/admin.html>（初始账号 `admin`，默认密码 `admin1234`）
+- 运行集成测试：Windows 执行 `.\mvnw.cmd test`（Linux/macOS 执行 `./mvnw test`）
+- 运行智能体接入分阶段自测（需先启动服务并设置环境变量 `SHOP_AGENT_API_KEY`）：
 
 ```powershell
-.\mvnw.cmd package
-docker build -t shopping-system:1.0.0 -f deploy/Dockerfile .
-docker compose -f deploy/docker-compose.yml up -d
+python scripts/agent_self_test.py --base-url http://127.0.0.1:3000 --secret-scan . --print-registration
 ```
 
-镜像只拷贝 `target/shopping-system-1.0.0.jar`，数据库与上传图片分别挂载到 `shopping-data`、`shopping-uploads` 两个卷；容器内监听 `0.0.0.0:3000`，并内置健康检查。
-
-## 配置
+## 运行配置
 
 | 环境变量 | 默认值 | 用途 |
 | --- | --- | --- |
-| SHOP_HOST | 127.0.0.1 | 监听地址（容器内为 0.0.0.0） |
-| SHOP_PORT | 3000 | 监听端口 |
-| SHOP_DB_FILE | ./data/shop.db | SQLite 数据库文件 |
-| SHOP_UPLOAD_DIR | ./uploads | 商品图、描述插图、售后凭证 |
-| SHOP_DATA_FILE | ./data.json | 旧版 JSON 数据来源（仅首次迁移读取） |
-| DEFAULT_SELLER_PASSWORD | admin1234 | 首次创建卖家账号时的密码 |
-
-其他可调项（`application.properties` 中的默认值）：
-
-| 配置项 | 默认值 | 说明 |
-| --- | --- | --- |
-| `shopping.payment.timeout-minutes` | 1440 | 未支付自动取消窗口（分钟） |
-| `shopping.payment.timeout-scan-interval-ms` | 60000 | 超时扫描周期 |
-| `shopping.payment.timeout-scan-initial-delay-ms` | 20000 | 首次扫描延迟 |
-| `spring.servlet.multipart.max-file-size` | 5MB | 单个上传文件大小上限 |
-
-## 数据与持久化
-
-- 表结构由实体类自动创建/补字段（`ddl-auto=update`），无需手写建表 SQL；首次启动会自动创建数据库文件与上传目录。
-- 数据库与上传图片共同构成持久化数据；两个目录都在部署时通过卷保存。
-- 卖家与客户会话均保存在内存中，服务重启后需重新登录。
-- 一次性迁移：数据库为空且 `data.json` 存在时，自动导入卖家账号（密码哈希原样搬运）与全部商品，并保留原商品 id。V2.0 不导入旧匿名意向，既有库中的旧记录保留但不展示。
-- 启动时会把历史商品状态归一为新模型：`sold` 或库存 ≤ 0 视为「售罄下架」，其余转为「在售」，并递增版本号。
-
-## 目录结构
-
-```
-src/main/java/com/coursewise/shopping/
-  ShoppingApplication.java    启动入口，提前创建数据库与上传目录
-  ShoppingController.java     页面路由、卖家认证、旧接口 410 边界
-  ShoppingService.java        卖家认证、会话与密码
-  DataMigrationRunner.java    旧 data.json 一次性迁移
-  catalog/                    商品与类别
-  customer/                   客户注册登录、卖家端客户档案
-  address/                    收货地址簿
-  order/                      收藏、购物车、订单、支付、物流、超时任务
-  seller/                     卖家订单处理
-  aftersale/                  售后服务
-  domain/ repository/         实体、枚举与仓储
-public/                       前端页面与脚本
-deploy/                       Dockerfile 与 docker-compose
-src/test/java/                集成测试
-```
+| `SHOP_HOST` | `127.0.0.1` | 监听地址（容器内为 `0.0.0.0`） |
+| `SHOP_PORT` | `3000` | 监听端口 |
+| `SHOP_DB_FILE` | `./data/shop.db` | SQLite 数据库文件 |
+| `SHOP_UPLOAD_DIR` | `./uploads` | 商品图片与售后凭证目录 |
+| `SHOP_DATA_FILE` | `./data.json` | 旧版 JSON 数据迁移来源 |
+| `DEFAULT_SELLER_PASSWORD` | `admin1234` | 首次创建卖家账号的初始密码 |
+| `SHOP_AGENT_BASE_URL` | 空（按请求推导） | 公网访问基地址，供 `/.well-known/acp.json` 渲染接口地址 |
+| `SHOP_AGENT_API_KEY` | 空 | 平台调用智能体接口的 Bearer Key（严禁明文入库） |
+| `SHOP_LLM_BASE_URL` | `https://api.siliconflow.cn/v1` | 国产大模型服务地址（OpenAI 兼容协议） |
+| `SHOP_LLM_MODEL` | `Qwen/Qwen2.5-7B-Instruct` | 商家答疑模型名称 |
+| `SHOP_LLM_API_KEY` | 空（自动降级检索问答） | 国产大模型 API Key（严禁明文入库） |
