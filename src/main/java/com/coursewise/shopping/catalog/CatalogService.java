@@ -39,14 +39,17 @@ public class CatalogService {
     private final Path uploads;
     private final ShopWriteTransaction writes;
     private final OrderItemRepository orderItems;
+    private final ProductViewService productViewService;
 
     public CatalogService(ProductRepository products, CategoryRepository categories, ShoppingService auth,
                           ObjectMapper mapper, ShopWriteTransaction writes, OrderItemRepository orderItems,
+                          ProductViewService productViewService,
                           @Value("${shopping.upload-dir}") String uploadDir) {
         this.products = products; this.categories = categories; this.auth = auth; this.mapper = mapper;
         uploads = Path.of(uploadDir).toAbsolutePath().normalize();
         this.writes = writes;
         this.orderItems = orderItems;
+        this.productViewService = productViewService;
     }
 
     /** C-27 / FR-S-07：付款链路上的在途订单存在时，禁止调库存 0 与手动下架。 */
@@ -61,13 +64,20 @@ public class CatalogService {
 
     public record CategoryInput(String name, Long parentId) {}
     public record EditInput(Integer stock, Long categoryId, Long version) {}
+    public record BuyerDetail(ObjectNode body, String issuedVisitorSession) {}
 
     @Transactional(readOnly = true)
     public ObjectNode list(String query, Long categoryId, int page, int size, boolean admin, String session) {
+        return list(query, categoryId, page, size, "latest", admin, session);
+    }
+
+    @Transactional(readOnly = true)
+    public ObjectNode list(String query, Long categoryId, int page, int size, String sort, boolean admin, String session) {
         if (admin) auth.requireSession(session);
         if (page < 1) throw bad("page", "页码必须大于等于 1");
         if (size < 1 || size > 60) throw bad("size", "每页条数须为 1 至 60");
         if (categoryId != null) requireLeaf(categoryId);
+        Sort ordering = resolveSort(sort);
         String keyword = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         Specification<ProductEntity> spec = (root, criteria, cb) -> {
             List<Predicate> filters = new ArrayList<>();
@@ -83,8 +93,7 @@ public class CatalogService {
             }
             return cb.and(filters.toArray(Predicate[]::new));
         };
-        Page<ProductEntity> found = products.findAll(spec, PageRequest.of(page - 1, size,
-                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
+        Page<ProductEntity> found = products.findAll(spec, PageRequest.of(page - 1, size, ordering));
         ArrayNode items = mapper.createArrayNode();
         for (ProductEntity product : found) items.add(view(product, admin));
         ObjectNode result = mapper.createObjectNode();
@@ -92,6 +101,26 @@ public class CatalogService {
         result.put("page", page).put("size", size).put("total", found.getTotalElements())
                 .put("totalPages", found.getTotalPages());
         return result;
+    }
+
+    private Sort resolveSort(String sort) {
+        String normalized = sort == null || sort.isBlank() ? "latest" : sort.trim().toLowerCase(Locale.ROOT);
+        return switch (normalized) {
+            case "latest", "default" -> Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+            case "hot" -> Sort.by(Sort.Order.desc("viewCount"), Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+            default -> throw bad("sort", "排序方式仅支持 latest（默认）或 hot（按热度）");
+        };
+    }
+
+    /** 买家打开商品详情页并触发去重浏览计数（#14342）。 */
+    public BuyerDetail buyerDetail(long id, String customerSession, String visitorSession) {
+        ProductEntity p = requireProduct(id);
+        if (!p.isBuyable() || p.getStock() <= 0) throw missing();
+        ProductViewService.ViewRecord viewed = productViewService.recordBuyerView(id, customerSession, visitorSession);
+        ProductEntity latest = viewed.incremented() ? requireProduct(id) : p;
+        ObjectNode result = view(latest, true);
+        result.put("readOnly", !latest.isBuyable() || latest.getStock() <= 0);
+        return new BuyerDetail(result, viewed.issuedVisitorSession());
     }
 
     @Transactional(readOnly = true)
@@ -317,7 +346,8 @@ public class CatalogService {
 
     private ObjectNode view(ProductEntity p, boolean full) {
         ObjectNode node = mapper.createObjectNode();
-        node.put("id", p.getId()).put("name", p.getName()).put("priceCents", p.getPriceCents());
+        node.put("id", p.getId()).put("name", p.getName()).put("priceCents", p.getPriceCents())
+                .put("viewCount", p.getViewCount());
         node.put("image", p.getImage().isEmpty() ? "/placeholder.svg" : p.getImage());
         if (p.getCategoryId() == null) {
             node.putNull("category");
