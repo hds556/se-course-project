@@ -18,10 +18,23 @@ public class CatalogController {
 
     @GetMapping("/api/products")
     public ObjectNode products(@RequestParam(defaultValue="") String q, @RequestParam(required=false) Long categoryId,
-                               @RequestParam(defaultValue="1") int page, @RequestParam(defaultValue="12") int size) {
-        return catalog.list(q, categoryId, page, size, false, null);
+                               @RequestParam(defaultValue="1") int page, @RequestParam(defaultValue="12") int size,
+                               @RequestParam(defaultValue="latest") String sort) {
+        return catalog.list(q, categoryId, page, size, sort, false, null);
     }
-    @GetMapping("/api/products/{id}") public ObjectNode detail(@PathVariable long id) { return catalog.detail(id,false,null); }
+    @GetMapping("/api/products/{id}")
+    public ResponseEntity<ObjectNode> detail(@PathVariable long id,
+            @CookieValue(name="customer_session", required=false) String customerSession,
+            @CookieValue(name="visitor_session", required=false) String visitorSession) {
+        CatalogService.BuyerDetail detail = catalog.buyerDetail(id, customerSession, visitorSession);
+        ResponseEntity.BodyBuilder builder = ResponseEntity.ok();
+        if (detail.issuedVisitorSession() != null) {
+            ResponseCookie cookie = ResponseCookie.from("visitor_session", detail.issuedVisitorSession())
+                    .httpOnly(true).sameSite("Lax").path("/").build();
+            builder.header(HttpHeaders.SET_COOKIE, cookie.toString());
+        }
+        return builder.body(detail.body());
+    }
     @GetMapping("/api/products/{id}/favorite-detail")
     public ObjectNode favoriteDetail(@PathVariable long id,
             @CookieValue(name="customer_session", required=false) String session) {
@@ -42,8 +55,9 @@ public class CatalogController {
     @GetMapping("/api/categories") public ArrayNode categories() { return catalog.categoryTree(); }
     @GetMapping("/api/admin/products")
     public ObjectNode adminProducts(@CookieValue(name="seller_session",required=false) String session,
-                                   @RequestParam(defaultValue="1") int page, @RequestParam(defaultValue="12") int size) {
-        return catalog.list("",null,page,size,true,session);
+                                   @RequestParam(defaultValue="1") int page, @RequestParam(defaultValue="12") int size,
+                                   @RequestParam(defaultValue="latest") String sort) {
+        return catalog.list("",null,page,size,sort,true,session);
     }
     @GetMapping("/api/admin/products/{id}")
     public ObjectNode adminDetail(@CookieValue(name="seller_session",required=false) String session, @PathVariable long id) {
