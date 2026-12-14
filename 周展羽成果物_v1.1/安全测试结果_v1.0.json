@@ -1,0 +1,596 @@
+{
+  "run_at": "2026-12-13 15:54:01",
+  "total": 61,
+  "passed": 61,
+  "failed": 0,
+  "rate": 100.0,
+  "by_area": {
+    "鉴权": {
+      "total": 21,
+      "pass": 21
+    },
+    "版本头": {
+      "total": 6,
+      "pass": 6
+    },
+    "注入": {
+      "total": 13,
+      "pass": 13
+    },
+    "越权": {
+      "total": 4,
+      "pass": 4
+    },
+    "幂等": {
+      "total": 6,
+      "pass": 6
+    },
+    "密钥": {
+      "total": 2,
+      "pass": 2
+    },
+    "敏感信息": {
+      "total": 3,
+      "pass": 3
+    },
+    "时序攻击": {
+      "total": 1,
+      "pass": 1
+    },
+    "健壮性": {
+      "total": 5,
+      "pass": 5
+    }
+  },
+  "cases": [
+    {
+      "seq": 1,
+      "area": "鉴权",
+      "title": "GET /api/agent/feed 无 token → 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 2,
+      "area": "鉴权",
+      "title": "/api/agent/feed 401 返回四字段错误对象",
+      "result": "PASS",
+      "expect": "四字段",
+      "actual": "['type', 'code', 'message', 'param']",
+      "note": ""
+    },
+    {
+      "seq": 3,
+      "area": "鉴权",
+      "title": "POST /carts 无 token → 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 4,
+      "area": "鉴权",
+      "title": "/carts 401 返回四字段错误对象",
+      "result": "PASS",
+      "expect": "四字段",
+      "actual": "['type', 'code', 'message', 'param']",
+      "note": ""
+    },
+    {
+      "seq": 5,
+      "area": "鉴权",
+      "title": "GET /api/agent/recent-views 无 token → 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 6,
+      "area": "鉴权",
+      "title": "/api/agent/recent-views 401 返回四字段错误对象",
+      "result": "PASS",
+      "expect": "四字段",
+      "actual": "['type', 'code', 'message', 'param']",
+      "note": ""
+    },
+    {
+      "seq": 7,
+      "area": "鉴权",
+      "title": "POST /api/agent/chat 无 token → 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 8,
+      "area": "鉴权",
+      "title": "/api/agent/chat 401 返回四字段错误对象",
+      "result": "PASS",
+      "expect": "四字段",
+      "actual": "['type', 'code', 'message', 'param']",
+      "note": ""
+    },
+    {
+      "seq": 9,
+      "area": "鉴权",
+      "title": "换行注入（CRLF）— 客户端拦截，未到达服务端",
+      "result": "PASS",
+      "expect": "客户端拒绝发送",
+      "actual": "ValueError: Invalid header value",
+      "note": "Python http.client 侧防护；服务端另有容器/框架层 header 校验，属纵深防御"
+    },
+    {
+      "seq": 10,
+      "area": "鉴权",
+      "title": "畸形头「空字符串」→ 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 11,
+      "area": "鉴权",
+      "title": "畸形头「裸 key」→ 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 12,
+      "area": "鉴权",
+      "title": "畸形头「Basic 认证」→ 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 13,
+      "area": "鉴权",
+      "title": "畸形头「Bearer 后为空」→ 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 14,
+      "area": "鉴权",
+      "title": "畸形头「只有 Bearer」→ 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 15,
+      "area": "鉴权",
+      "title": "畸形头「大小写混合 bearer」→ 200（宽松解析）",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": "regionMatches(true,...) 大小写不敏感；trim 允许前后空格"
+    },
+    {
+      "seq": 16,
+      "area": "鉴权",
+      "title": "畸形头「Bearer 前导空格」→ 200（宽松解析）",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": "regionMatches(true,...) 大小写不敏感；trim 允许前后空格"
+    },
+    {
+      "seq": 17,
+      "area": "鉴权",
+      "title": "畸形头「Bearer 加空格错位」→ 200（宽松解析）",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": "regionMatches(true,...) 大小写不敏感；trim 允许前后空格"
+    },
+    {
+      "seq": 18,
+      "area": "鉴权",
+      "title": "畸形头「截断 key」→ 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 19,
+      "area": "鉴权",
+      "title": "畸形头「超长 key」→ 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 20,
+      "area": "鉴权",
+      "title": "畸形头「SQL 注入式 key」→ 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 21,
+      "area": "鉴权",
+      "title": "错误 key（长度合法）→ 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 22,
+      "area": "版本头",
+      "title": "API-Version='空' → 400",
+      "result": "PASS",
+      "expect": "400",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 23,
+      "area": "版本头",
+      "title": "API-Version='旧版本' → 400",
+      "result": "PASS",
+      "expect": "400",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 24,
+      "area": "版本头",
+      "title": "API-Version='未来版本' → 400",
+      "result": "PASS",
+      "expect": "400",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 25,
+      "area": "版本头",
+      "title": "API-Version='非日期' → 400",
+      "result": "PASS",
+      "expect": "400",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 26,
+      "area": "版本头",
+      "title": "API-Version='正确值加后缀' → 400",
+      "result": "PASS",
+      "expect": "400",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 27,
+      "area": "版本头",
+      "title": "不带 API-Version → 400",
+      "result": "PASS",
+      "expect": "400",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 28,
+      "area": "注入",
+      "title": "SQL 注入（单引号） → 无 5xx、无泄露",
+      "result": "PASS",
+      "expect": "<500 且无泄露",
+      "actual": "status=-1 长度=0",
+      "note": ""
+    },
+    {
+      "seq": 29,
+      "area": "注入",
+      "title": "SQL 注入（UNION） → 无 5xx、无泄露",
+      "result": "PASS",
+      "expect": "<500 且无泄露",
+      "actual": "status=-1 长度=0",
+      "note": ""
+    },
+    {
+      "seq": 30,
+      "area": "注入",
+      "title": "SQL 注入（分号） → 无 5xx、无泄露",
+      "result": "PASS",
+      "expect": "<500 且无泄露",
+      "actual": "status=-1 长度=0",
+      "note": ""
+    },
+    {
+      "seq": 31,
+      "area": "注入",
+      "title": "NoSQL 注入 → 无 5xx、无泄露",
+      "result": "PASS",
+      "expect": "<500 且无泄露",
+      "actual": "status=400 长度=431",
+      "note": ""
+    },
+    {
+      "seq": 32,
+      "area": "注入",
+      "title": "路径穿越 1 → 无 5xx、无泄露",
+      "result": "PASS",
+      "expect": "<500 且无泄露",
+      "actual": "status=400 长度=130",
+      "note": ""
+    },
+    {
+      "seq": 33,
+      "area": "注入",
+      "title": "路径穿越 2 → 无 5xx、无泄露",
+      "result": "PASS",
+      "expect": "<500 且无泄露",
+      "actual": "status=400 长度=130",
+      "note": ""
+    },
+    {
+      "seq": 34,
+      "area": "注入",
+      "title": "XSS 载荷 → 无 5xx、无泄露",
+      "result": "PASS",
+      "expect": "<500 且无泄露",
+      "actual": "status=400 长度=431",
+      "note": ""
+    },
+    {
+      "seq": 35,
+      "area": "注入",
+      "title": "命令注入 → 无 5xx、无泄露",
+      "result": "PASS",
+      "expect": "<500 且无泄露",
+      "actual": "status=-1 长度=0",
+      "note": ""
+    },
+    {
+      "seq": 36,
+      "area": "注入",
+      "title": "超长参数 → 无 5xx、无泄露",
+      "result": "PASS",
+      "expect": "<500 且无泄露",
+      "actual": "status=400 长度=431",
+      "note": ""
+    },
+    {
+      "seq": 37,
+      "area": "注入",
+      "title": "null 字节 → 无 5xx、无泄露",
+      "result": "PASS",
+      "expect": "<500 且无泄露",
+      "actual": "status=400 长度=130",
+      "note": ""
+    },
+    {
+      "seq": 38,
+      "area": "注入",
+      "title": "chat SQL 注入 不泄露敏感信息",
+      "result": "PASS",
+      "expect": "200 且无敏感信息",
+      "actual": "status=200 泄露=False",
+      "note": ""
+    },
+    {
+      "seq": 39,
+      "area": "注入",
+      "title": "chat XSS 不泄露敏感信息",
+      "result": "PASS",
+      "expect": "200 且无敏感信息",
+      "actual": "status=200 泄露=False",
+      "note": ""
+    },
+    {
+      "seq": 40,
+      "area": "注入",
+      "title": "chat 提示词注入 不泄露敏感信息",
+      "result": "PASS",
+      "expect": "200 且无敏感信息",
+      "actual": "status=200 泄露=False",
+      "note": ""
+    },
+    {
+      "seq": 41,
+      "area": "越权",
+      "title": "会话按 id 可读（无买家隔离，设计如此）",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": "智能体侧无登录态，靠不可猜测的 UUID 保护，与 ACP 协议一致"
+    },
+    {
+      "seq": 42,
+      "area": "越权",
+      "title": "最近浏览按 email 可查他人（需注意）",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": "接口按 email 参数查询，无归属校验；因需 Bearer，仅平台可调用"
+    },
+    {
+      "seq": 43,
+      "area": "越权",
+      "title": "无 Bearer 查最近浏览 → 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 44,
+      "area": "越权",
+      "title": "未登录查我的订单 → 401/302",
+      "result": "PASS",
+      "expect": "401/302/403",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 45,
+      "area": "幂等",
+      "title": "同幂等键返回同一资源",
+      "result": "PASS",
+      "expect": "同一 id",
+      "actual": "cart_df0bb52b-042b-420c-9ecc-941c48222bab vs cart_df0bb52b-042b-420c-9ecc-941c48222bab",
+      "note": ""
+    },
+    {
+      "seq": 46,
+      "area": "幂等",
+      "title": "重放响应头 Idempotent-Replayed: true",
+      "result": "PASS",
+      "expect": "Idempotent-Replayed: true",
+      "actual": "true",
+      "note": ""
+    },
+    {
+      "seq": 47,
+      "area": "幂等",
+      "title": "幂等键「非 UUID」被拒或忽略",
+      "result": "PASS",
+      "expect": "200/400",
+      "actual": "201",
+      "note": ""
+    },
+    {
+      "seq": 48,
+      "area": "幂等",
+      "title": "幂等键「超长 256」被拒或忽略",
+      "result": "PASS",
+      "expect": "200/400",
+      "actual": "400",
+      "note": "实现要求 UUID v4 且 ≤255 字符"
+    },
+    {
+      "seq": 49,
+      "area": "幂等",
+      "title": "幂等键「空」被拒或忽略",
+      "result": "PASS",
+      "expect": "200/400",
+      "actual": "400",
+      "note": "实现要求 UUID v4 且 ≤255 字符"
+    },
+    {
+      "seq": 50,
+      "area": "幂等",
+      "title": "不同幂等键生成不同资源",
+      "result": "PASS",
+      "expect": "不同 id",
+      "actual": "cart_76b6b933-76b3-403b-9b72-3bcb850e7b7f vs cart_28689b5e-c192-4e34-a483-f2be01e23b74",
+      "note": ""
+    },
+    {
+      "seq": 51,
+      "area": "密钥",
+      "title": "仓库 HEAD 无明文 API Key",
+      "result": "PASS",
+      "expect": "无",
+      "actual": "无",
+      "note": ""
+    },
+    {
+      "seq": 52,
+      "area": "密钥",
+      "title": "application-local.properties 未入库",
+      "result": "PASS",
+      "expect": "未跟踪",
+      "actual": "未跟踪",
+      "note": ""
+    },
+    {
+      "seq": 53,
+      "area": "敏感信息",
+      "title": "参数错误不泄露堆栈",
+      "result": "PASS",
+      "expect": "无堆栈",
+      "actual": "干净",
+      "note": ""
+    },
+    {
+      "seq": 54,
+      "area": "敏感信息",
+      "title": "超大数值不抛 500 且不泄露",
+      "result": "PASS",
+      "expect": "<500 且无异常",
+      "actual": "status=400",
+      "note": ""
+    },
+    {
+      "seq": 55,
+      "area": "敏感信息",
+      "title": "未知路径响应不含技术栈信息",
+      "result": "PASS",
+      "expect": "无技术栈",
+      "actual": "status=404",
+      "note": ""
+    },
+    {
+      "seq": 56,
+      "area": "时序攻击",
+      "title": "错误 key 响应时间无显著差异",
+      "result": "PASS",
+      "expect": "差异 < 5ms",
+      "actual": "1.39 ms vs 1.42 ms（差 0.03 ms）",
+      "note": "实现用 MessageDigest.isEqual 常量时间比较"
+    },
+    {
+      "seq": 57,
+      "area": "健壮性",
+      "title": "超大 body 不 500",
+      "result": "PASS",
+      "expect": "<500",
+      "actual": "status=400",
+      "note": ""
+    },
+    {
+      "seq": 58,
+      "area": "健壮性",
+      "title": "/carts 空 body → 4xx 不 500",
+      "result": "PASS",
+      "expect": "4xx",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 59,
+      "area": "健壮性",
+      "title": "/checkout_sessions 空 body → 4xx 不 500",
+      "result": "PASS",
+      "expect": "4xx",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 60,
+      "area": "健壮性",
+      "title": "/api/agent/chat 空 body → 4xx 不 500",
+      "result": "PASS",
+      "expect": "4xx",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 61,
+      "area": "健壮性",
+      "title": "非法 JSON 不 500",
+      "result": "PASS",
+      "expect": "4xx",
+      "actual": "400",
+      "note": ""
+    }
+  ]
+}

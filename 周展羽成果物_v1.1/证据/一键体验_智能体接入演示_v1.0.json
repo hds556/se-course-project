@@ -1,0 +1,515 @@
+{
+  "executed_at": "2026-12-13 21:22:01",
+  "base": "http://127.0.0.1:3100",
+  "question": "这个保温杯容量多少、能保温多久？",
+  "answer": "本店符合条件的商品有：316不锈钢保温杯 500ml 黑色（89.00 元）；316不锈钢保温杯 500ml 白色（89.00 元）；304不锈钢保温杯 350ml（59.00 元）。想了解其中哪一款？",
+  "answered_by": "builtin-retrieval",
+  "recommend": [
+    "1",
+    "2",
+    "3"
+  ],
+  "order_id": 4,
+  "shadow_customer": "agent_adee6786-a36a-4462-b875-63162a124bb4",
+  "steps": [
+    {
+      "no": 1,
+      "title": "读取发现文档",
+      "subtitle": "任何人免登录即可读到商城开放给智能体的能力清单",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3100/.well-known/acp.json",
+        "headers": {},
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "name": "在线购物系统（第二组）",
+          "description": "Java 17 + Spring Boot 实现的单卖家在线商城，向平台智能体开放商品发现、购物车、结算下单与商家答疑能力。",
+          "protocol": {
+            "name": "acp",
+            "supported_versions": [
+              "2026-11-19"
+            ],
+            "api_version_header": "API-Version"
+          },
+          "transports": [
+            "rest"
+          ],
+          "capabilities": {
+            "services": [
+              "product_feed",
+              "carts",
+              "checkout"
+            ],
+            "optional_services": [
+              "merchant_chat"
+            ],
+            "auth": "bearer",
+            "currency": "CNY",
+            "amount_unit": "cent",
+            "idempotency_header": "Idempotency-Key"
+          },
+          "endpoints": {
+            "product_feed": {
+              "method": "GET",
+              "url": "http://127.0.0.1:3100/api/agent/feed"
+            },
+            "carts": {
+              "method": "POST",
+              "url": "http://127.0.0.1:3100/carts",
+              "retrieve": "http://127.0.0.1:3100/carts/{id}",
+              "update": "http://127.0.0.1:3100/carts/{id}",
+              "cancel": "http://127.0.0.1:3100/carts/{id}/cancel"
+            },
+            "checkout": {
+              "method": "POST",
+              "url": "http://127.0.0.1:3100/checkout_sessions",
+              "update": "http://127.0.0.1:3100/checkout_sessions/{id}",
+              "retrieve": "http://127.0.0.1:3100/checkout_sessions/{id}",
+              "complete": "http://127.0.0.1:3100/checkout_sessions/{id}/complete",
+              "cancel": "http://127.0.0.1:3100/checkout_sessions/{id}/cancel"
+            },
+            "merchant_chat": {
+              "method": "POST",
+              "url": "http://127.0.0.1:3100/api/agent/chat"
+            }
+          },
+          "stats": {
+            "discoverable_products": 7
+          }
+        }
+      },
+      "elapsed_ms": 34,
+      "note": "协议=acp，能力=['product_feed', 'carts', 'checkout']，端点=4 个",
+      "highlight": true,
+      "at": "21:22:00"
+    },
+    {
+      "no": 2,
+      "title": "不带密钥访问商品 feed",
+      "subtitle": "普通人/浏览器直接访问会被拒绝",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3100/api/agent/feed",
+        "headers": {},
+        "body": null
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "type": "invalid_request",
+          "code": "UNAUTHORIZED",
+          "message": "缺少或格式错误的 Authorization 头，应为 Bearer <key>",
+          "param": "header.Authorization"
+        }
+      },
+      "elapsed_ms": 4,
+      "note": "返回 401，错误码 UNAUTHORIZED",
+      "highlight": false,
+      "at": "21:22:00"
+    },
+    {
+      "no": 3,
+      "title": "带智能体密钥访问商品 feed",
+      "subtitle": "Bearer + API-Version 才拿得到结构化商品数据",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3100/api/agent/feed?size=100",
+        "headers": {
+          "Authorization": "Bearer test-key-zzy-2026-12",
+          "API-Version": "2026-11-19"
+        },
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "page": 1,
+          "size": 100,
+          "total": 7,
+          "products": [
+            {
+              "id": "7",
+              "sku": "SKU-7",
+              "name": "海苔脆片 100g",
+              "price": 2500,
+              "stock": 3,
+              "category": "食品 / 零食",
+              "description": "海苔脆片，产地福建，保质期12个月",
+              "images": [],
+              "attributes": {
+                "status": "active",
+                "category_id": 5,
+                "description_text": "海苔脆片，产地福建，保质期12个月"
+              },
+              "created_at": "2026-12-13T13:00:59.477089Z",
+              "updated_at": "2026-12-13T13:00:59.477089Z"
+            },
+            {
+              "id": "6",
+              "sku": "SKU-6",
+              "name": "混合坚果礼盒 500g",
+              "price": 12800,
+              "stock": 8,
+              "category": "食品 / 坚果",
+              "description": "每日坚果30包，产地新疆，保质期6个月",
+              "images": [],
+              "attributes": {
+                "status": "active",
+                "category_id": 6,
+                "description_text": "每日坚果30包，产地新疆，保质期6个月"
+              },
+              "created_at": "2026-12-13T13:00:59.443075200Z",
+              "updated_at": "2026-12-13T13:00:59.443075200Z"
+            },
+            {
+              "id": "5",
+              "sku": "SKU-5",
+              "name": "真空焖烧罐 800ml",
+              "price": 15900,
+              "stock": 5,
+              "category": "水具 / 保温杯",
+              "description": "真空焖烧，保温24小时，容量800ml，重580g",
+              "images": [],
+              "attributes": {
+                "status": "active",
+                "category_id": 3,
+                "description_text": "真空焖烧，保温24小时，容量800ml，重580g"
+              },
+              "created_at": "2026-12-13T13:00:59.404015900Z",
+              "updated_at": "2026-12-13T13:00:59.404015900Z"
+            },
+            {
+              "id": "4",
+              "sku": "SKU-4",
+              "name": "双层玻璃杯 400ml",
+              "price": 3900,
+              "stock": 15,
+              "category": "水具 / 玻璃器皿",
+              "description": "双层玻璃，防烫，不可进洗碗机",
+              "images": [],
+              "attributes": {
+                "status": "active",
+                "category_id": 4,
+                "description_text": "双层玻璃，防烫，不可进洗碗机"
+              },
+              "created_at": "2026-12-13T13:00:59.343344500Z",
+              "updated_at": "2026-12-13T13:00:59.343344500Z"
+            },
+            {
+              "id": "3",
+              "sku": "SKU-3",
+              "name": "304不锈钢保温杯 350ml",
+              "price": 5900,
+              "stock": 20,
+              "category": "水具 / 保温杯",
+              "description": "304不锈钢，保温6小时，不可刻字",
+              "images": [],
+              "attributes": {
+                "status": "active",
+                "category_id": 3,
+                "description_text": "304不锈钢，保温6小时，不可刻字"
+              },
+              "created_at": "2026-12-13T13:00:59.300182600Z",
+              "updated_at": "2026-12-13T13:00:59.300182600Z"
+            },
+            {
+              "id": "2",
+              "sku": "SKU-2",
+              "name": "316不锈钢保温杯 500ml 白色",
+              "price": 8900,
+              "stock": 24,
+              "category": "水具 / 保温杯",
+              "description": "316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机",
+              "images": [],
+              "attributes": {
+                "status": "active",
+                "category_id": 3,
+                "description_text": "316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机"
+              },
+              "created_at": "2026-12-13T13:00:59.265567Z",
+              "updated_at": "2026-12-13T13:00:59.265567Z"
+            },
+            {
+              "id": "1",
+              "sku": "SKU-1",
+              "name": "316不锈钢保温杯 500ml 黑色",
+              "price": 8900,
+              "stock": 50,
+              "category": "水具 / 保温杯",
+              "description": "316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机",
+              "images": [],
+              "attributes": {
+                "status": "active",
+                "category_id": 3,
+                "description_text": "316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机"
+              },
+              "created_at": "2026-12-13T13:00:59.227354500Z",
+              "updated_at": "2026-12-13T13:00:59.227354500Z"
+            }
+          ],
+          "currency": "CNY",
+          "amount_unit": "cent"
+        }
+      },
+      "elapsed_ms": 8,
+      "note": "返回 7 件在售商品，价格均为整数分",
+      "highlight": false,
+      "at": "21:22:00"
+    },
+    {
+      "no": 4,
+      "title": "向商家智能体提问",
+      "subtitle": "这个保温杯容量多少、能保温多久？",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3100/api/agent/chat",
+        "headers": {
+          "Authorization": "Bearer test-key-zzy-2026-12",
+          "API-Version": "2026-11-19"
+        },
+        "body": {
+          "session_id": "live-demo",
+          "question": "这个保温杯容量多少、能保温多久？",
+          "context": {}
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "session_id": "live-demo",
+          "answer": "本店符合条件的商品有：316不锈钢保温杯 500ml 黑色（89.00 元）；316不锈钢保温杯 500ml 白色（89.00 元）；304不锈钢保温杯 350ml（59.00 元）。想了解其中哪一款？",
+          "products": [
+            "1",
+            "2",
+            "3"
+          ],
+          "answered_by": "builtin-retrieval"
+        }
+      },
+      "elapsed_ms": 6,
+      "note": "answer 长度 101 字符，推荐 3 个商品，answered_by=builtin-retrieval",
+      "highlight": true,
+      "at": "21:22:00"
+    },
+    {
+      "no": 5,
+      "title": "创建结算会话",
+      "subtitle": "智能体先建会话，此时不扣库存",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3100/checkout_sessions",
+        "headers": {
+          "Authorization": "Bearer test-key-zzy-2026-12",
+          "API-Version": "2026-11-19",
+          "Idempotency-Key": "7ac56ddb-b4cf-436f-b8c5-50145c764911"
+        },
+        "body": {
+          "buyer": {
+            "id": "b-live-demo",
+            "name": "智能体代下单体验",
+            "email": "live-demo-1ef7252f@example.com"
+          },
+          "line_items": [
+            {
+              "id": "2",
+              "quantity": 2
+            }
+          ],
+          "currency": "CNY"
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "id": "cs_7a9b3b52-2d22-405f-b17c-80311737d394",
+          "status": "in_progress",
+          "created_at": "2026-12-13T13:22:00.977529700Z",
+          "currency": "CNY",
+          "buyer": {
+            "email": "live-demo-1ef7252f@example.com",
+            "name": "智能体代下单体验"
+          },
+          "line_items": [
+            {
+              "id": "2",
+              "product_id": "2",
+              "item": {
+                "id": "2",
+                "title": "316不锈钢保温杯 500ml 白色"
+              },
+              "name": "316不锈钢保温杯 500ml 白色",
+              "quantity": 2,
+              "unit_price": 8900,
+              "line_total": 17800
+            }
+          ],
+          "totals": [
+            {
+              "type": "subtotal",
+              "amount": 17800
+            },
+            {
+              "type": "total",
+              "amount": 17800
+            }
+          ],
+          "messages": [],
+          "updated_at": "2026-12-13T13:22:00.978528900Z",
+          "links": [
+            {
+              "rel": "self",
+              "href": "http://127.0.0.1:3100/checkout_sessions/cs_7a9b3b52-2d22-405f-b17c-80311737d394",
+              "method": "GET"
+            },
+            {
+              "rel": "complete",
+              "href": "http://127.0.0.1:3100/checkout_sessions/cs_7a9b3b52-2d22-405f-b17c-80311737d394/complete",
+              "method": "POST"
+            }
+          ]
+        }
+      },
+      "elapsed_ms": 17,
+      "note": "status=in_progress，库存 24→24",
+      "highlight": false,
+      "at": "21:22:01"
+    },
+    {
+      "no": 6,
+      "title": "完成结算（下单）",
+      "subtitle": "complete 才真正生成订单并扣减库存",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3100/checkout_sessions/cs_7a9b3b52-2d22-405f-b17c-80311737d394/complete",
+        "headers": {
+          "Authorization": "Bearer test-key-zzy-2026-12",
+          "API-Version": "2026-11-19",
+          "Idempotency-Key": "<新幂等键>"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "cs_7a9b3b52-2d22-405f-b17c-80311737d394",
+          "status": "completed",
+          "created_at": "2026-12-13T13:22:00.977529700Z",
+          "currency": "CNY",
+          "buyer": {
+            "email": "live-demo-1ef7252f@example.com",
+            "name": "智能体代下单体验"
+          },
+          "line_items": [
+            {
+              "id": "2",
+              "product_id": "2",
+              "item": {
+                "id": "2",
+                "title": "316不锈钢保温杯 500ml 白色"
+              },
+              "name": "316不锈钢保温杯 500ml 白色",
+              "quantity": 2,
+              "unit_price": 8900,
+              "line_total": 17800
+            }
+          ],
+          "totals": [
+            {
+              "type": "subtotal",
+              "amount": 17800
+            },
+            {
+              "type": "total",
+              "amount": 17800
+            }
+          ],
+          "messages": [],
+          "updated_at": "2026-12-13T13:22:01.008557400Z",
+          "order": {
+            "id": 4,
+            "checkout_session_id": "cs_7a9b3b52-2d22-405f-b17c-80311737d394",
+            "permalink_url": "http://127.0.0.1:3100/orders.html?orderId=4"
+          },
+          "links": [
+            {
+              "rel": "self",
+              "href": "http://127.0.0.1:3100/checkout_sessions/cs_7a9b3b52-2d22-405f-b17c-80311737d394",
+              "method": "GET"
+            },
+            {
+              "rel": "complete",
+              "href": "http://127.0.0.1:3100/checkout_sessions/cs_7a9b3b52-2d22-405f-b17c-80311737d394/complete",
+              "method": "POST"
+            }
+          ]
+        }
+      },
+      "elapsed_ms": 19,
+      "note": "order.id=4，库存 24→22",
+      "highlight": true,
+      "at": "21:22:01"
+    },
+    {
+      "no": 7,
+      "title": "卖家后台订单列表",
+      "subtitle": "用卖家账号查询，验证订单已并入既有订单模型",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:3100/api/admin/orders",
+        "headers": {
+          "Cookie": "<卖家会话>"
+        },
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "total": 4,
+          "matched": {
+            "id": 4,
+            "orderNo": "00000004",
+            "customerId": 6,
+            "customerName": "agent_adee6786-a36a-4462-b875-63162a124bb4",
+            "customerPhone": "",
+            "totalCents": 17800,
+            "createdAt": "2026-12-13T13:22:01.007558600Z",
+            "status": "placed",
+            "statusLabel": "客户下单",
+            "nextStatus": null,
+            "nextStatusLabel": null,
+            "advanceable": false,
+            "requiresTrackingNo": false,
+            "cancellable": true,
+            "paid": false,
+            "payChannel": null,
+            "payChannelLabel": null,
+            "trackingNo": null,
+            "shipCompany": null,
+            "shipCompanyLabel": null,
+            "shippedAt": null,
+            "items": [
+              {
+                "id": 4,
+                "productId": 2,
+                "productName": "316不锈钢保温杯 500ml 白色",
+                "unitPriceCents": 8900,
+                "quantity": 2,
+                "subtotalCents": 17800,
+                "highlight": false
+              }
+            ],
+            "itemCount": 1,
+            "totalQuantity": 2
+          }
+        }
+      },
+      "elapsed_ms": 8,
+      "note": "命中订单 4，影子客户名=agent_adee6786-a36a-4462-b875-63162a124bb4",
+      "highlight": true,
+      "at": "21:22:01"
+    }
+  ]
+}

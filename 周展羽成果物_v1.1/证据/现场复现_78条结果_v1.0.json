@@ -1,0 +1,774 @@
+{
+  "run_at": "2026-12-13 21:01:08",
+  "base": "http://127.0.0.1:3100",
+  "total": 78,
+  "passed": 78,
+  "failed": 0,
+  "rate": 100.0,
+  "by_req": {
+    "14320": {
+      "total": 6,
+      "pass": 6
+    },
+    "14321": {
+      "total": 12,
+      "pass": 12
+    },
+    "14330": {
+      "total": 5,
+      "pass": 5
+    },
+    "14326": {
+      "total": 5,
+      "pass": 5
+    },
+    "14327": {
+      "total": 5,
+      "pass": 5
+    },
+    "14328": {
+      "total": 7,
+      "pass": 7
+    },
+    "14329": {
+      "total": 4,
+      "pass": 4
+    },
+    "14322": {
+      "total": 4,
+      "pass": 4
+    },
+    "14323": {
+      "total": 2,
+      "pass": 2
+    },
+    "14324": {
+      "total": 3,
+      "pass": 3
+    },
+    "14325": {
+      "total": 2,
+      "pass": 2
+    },
+    "14343": {
+      "total": 7,
+      "pass": 7
+    },
+    "14342": {
+      "total": 7,
+      "pass": 7
+    },
+    "14344": {
+      "total": 5,
+      "pass": 5
+    },
+    "14331": {
+      "total": 4,
+      "pass": 4
+    }
+  },
+  "cases": [
+    {
+      "seq": 1,
+      "req": "14320",
+      "title": "免鉴权可访问",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 2,
+      "req": "14320",
+      "title": "五个顶层字段齐全",
+      "result": "PASS",
+      "expect": "name/protocol/transports/capabilities/endpoints",
+      "actual": "['name', 'description', 'protocol', 'transports', 'capabilities', 'endpoints', 'stats']",
+      "note": ""
+    },
+    {
+      "seq": 3,
+      "req": "14320",
+      "title": "supported_versions 含 2026-11-19",
+      "result": "PASS",
+      "expect": "2026-11-19",
+      "actual": "['2026-11-19']",
+      "note": ""
+    },
+    {
+      "seq": 4,
+      "req": "14320",
+      "title": "capabilities.services 含三项",
+      "result": "PASS",
+      "expect": "product_feed/carts/checkout",
+      "actual": "['product_feed', 'carts', 'checkout']",
+      "note": ""
+    },
+    {
+      "seq": 5,
+      "req": "14320",
+      "title": "endpoints 含三类入口",
+      "result": "PASS",
+      "expect": "product_feed/carts/checkout",
+      "actual": "['product_feed', 'carts', 'checkout', 'merchant_chat']",
+      "note": "实现键名 checkout，指向 /checkout_sessions"
+    },
+    {
+      "seq": 6,
+      "req": "14320",
+      "title": "transports 含 rest",
+      "result": "PASS",
+      "expect": "rest",
+      "actual": "['rest']",
+      "note": ""
+    },
+    {
+      "seq": 7,
+      "req": "14321",
+      "title": "带 token 返回 200",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 8,
+      "req": "14321",
+      "title": "含 page/size/total/products",
+      "result": "PASS",
+      "expect": "四字段",
+      "actual": "['page', 'size', 'total', 'products', 'currency', 'amount_unit']",
+      "note": ""
+    },
+    {
+      "seq": 9,
+      "req": "14321",
+      "title": "返回商品数 >0",
+      "result": "PASS",
+      "expect": ">0",
+      "actual": "7",
+      "note": ""
+    },
+    {
+      "seq": 10,
+      "req": "14321",
+      "title": "price 全部为整数分",
+      "result": "PASS",
+      "expect": "全为整数",
+      "actual": "7 件均为整数",
+      "note": ""
+    },
+    {
+      "seq": 11,
+      "req": "14321",
+      "title": "商品必填字段齐全",
+      "result": "PASS",
+      "expect": "id/name/price/stock/category",
+      "actual": "全部齐全",
+      "note": ""
+    },
+    {
+      "seq": 12,
+      "req": "14321",
+      "title": "sku 字段存在",
+      "result": "PASS",
+      "expect": "含 sku",
+      "actual": "全部含 sku",
+      "note": ""
+    },
+    {
+      "seq": 13,
+      "req": "14321",
+      "title": "size=101 被约束或拒绝",
+      "result": "PASS",
+      "expect": "400 或 size<=100",
+      "actual": "status=200 size=100",
+      "note": ""
+    },
+    {
+      "seq": 14,
+      "req": "14321",
+      "title": "不带 token 返回 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 15,
+      "req": "14321",
+      "title": "401 为四字段错误对象",
+      "result": "PASS",
+      "expect": "{type,code,message,param}",
+      "actual": "{'type': 'invalid_request', 'code': 'UNAUTHORIZED', 'message': '缺少或格式错误的 Authorization 头，应为 Bearer <key>', 'param': 'header.Authorization'}",
+      "note": ""
+    },
+    {
+      "seq": 16,
+      "req": "14321",
+      "title": "错误 token 返回 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 17,
+      "req": "14321",
+      "title": "API-Version 不匹配返回 400",
+      "result": "PASS",
+      "expect": "400",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 18,
+      "req": "14321",
+      "title": "分页 size=2 生效",
+      "result": "PASS",
+      "expect": "<=2 条",
+      "actual": "2",
+      "note": ""
+    },
+    {
+      "seq": 19,
+      "req": "14330",
+      "title": "返回 200 且 answer 非空",
+      "result": "PASS",
+      "expect": "200+answer",
+      "actual": "200 '系统里没有记录刻字、定制加价与定制工期的具体政策，无法给出准确答案，建议联系卖家确认，避免给您错误信'",
+      "note": ""
+    },
+    {
+      "seq": 20,
+      "req": "14330",
+      "title": "products 为数组",
+      "result": "PASS",
+      "expect": "array",
+      "actual": "list",
+      "note": ""
+    },
+    {
+      "seq": 21,
+      "req": "14330",
+      "title": "规格类问题有实质回答",
+      "result": "PASS",
+      "expect": "长度>5",
+      "actual": "长度=68",
+      "note": ""
+    },
+    {
+      "seq": 22,
+      "req": "14330",
+      "title": "不存在商品不崩溃",
+      "result": "PASS",
+      "expect": "200/404",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 23,
+      "req": "14330",
+      "title": "无 token 返回 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 24,
+      "req": "14326",
+      "title": "创建会话 200/201",
+      "result": "PASS",
+      "expect": "201",
+      "actual": "201",
+      "note": ""
+    },
+    {
+      "seq": 25,
+      "req": "14326",
+      "title": "status=in_progress",
+      "result": "PASS",
+      "expect": "in_progress",
+      "actual": "in_progress",
+      "note": ""
+    },
+    {
+      "seq": 26,
+      "req": "14326",
+      "title": "links 至少 2 条",
+      "result": "PASS",
+      "expect": ">=2",
+      "actual": "2",
+      "note": ""
+    },
+    {
+      "seq": 27,
+      "req": "14326",
+      "title": "创建会话不扣库存",
+      "result": "PASS",
+      "expect": "30",
+      "actual": "30",
+      "note": ""
+    },
+    {
+      "seq": 28,
+      "req": "14326",
+      "title": "同幂等键返回同一会话",
+      "result": "PASS",
+      "expect": "cs_2d5f02f5-925c-4a32-b194-219df241eb68",
+      "actual": "cs_2d5f02f5-925c-4a32-b194-219df241eb68",
+      "note": ""
+    },
+    {
+      "seq": 29,
+      "req": "14327",
+      "title": "检索 200",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 30,
+      "req": "14327",
+      "title": "含 line_items/totals/links",
+      "result": "PASS",
+      "expect": "三字段",
+      "actual": "['id', 'status', 'created_at', 'currency', 'buyer', 'line_items', 'totals', 'messages', 'updated_at', 'links']",
+      "note": ""
+    },
+    {
+      "seq": 31,
+      "req": "14327",
+      "title": "不存在 404 SESSION_NOT_FOUND",
+      "result": "PASS",
+      "expect": "404+SESSION_NOT_FOUND",
+      "actual": "404 SESSION_NOT_FOUND",
+      "note": ""
+    },
+    {
+      "seq": 32,
+      "req": "14327",
+      "title": "更新数量为 2",
+      "result": "PASS",
+      "expect": "200+qty=2",
+      "actual": "200 qty=2",
+      "note": ""
+    },
+    {
+      "seq": 33,
+      "req": "14327",
+      "title": "更新不扣库存",
+      "result": "PASS",
+      "expect": "30",
+      "actual": "30",
+      "note": ""
+    },
+    {
+      "seq": 34,
+      "req": "14328",
+      "title": "complete 200 且 completed",
+      "result": "PASS",
+      "expect": "200+completed",
+      "actual": "200 completed",
+      "note": ""
+    },
+    {
+      "seq": 35,
+      "req": "14328",
+      "title": "返回 order.id",
+      "result": "PASS",
+      "expect": "非空",
+      "actual": "1",
+      "note": ""
+    },
+    {
+      "seq": 36,
+      "req": "14328",
+      "title": "complete 扣减 2 件",
+      "result": "PASS",
+      "expect": "28",
+      "actual": "28",
+      "note": ""
+    },
+    {
+      "seq": 37,
+      "req": "14328",
+      "title": "重复 complete 返回 409",
+      "result": "PASS",
+      "expect": "409+ORDER_ALREADY_EXISTS",
+      "actual": "409 ORDER_ALREADY_EXISTS",
+      "note": ""
+    },
+    {
+      "seq": 38,
+      "req": "14328",
+      "title": "重复 complete 未二次扣库存",
+      "result": "PASS",
+      "expect": "28",
+      "actual": "28",
+      "note": ""
+    },
+    {
+      "seq": 39,
+      "req": "14329",
+      "title": "已完成会话取消 405",
+      "result": "PASS",
+      "expect": "405",
+      "actual": "405",
+      "note": ""
+    },
+    {
+      "seq": 40,
+      "req": "14329",
+      "title": "in_progress 取消 200",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 41,
+      "req": "14329",
+      "title": "取消后 canceled",
+      "result": "PASS",
+      "expect": "canceled",
+      "actual": "canceled",
+      "note": ""
+    },
+    {
+      "seq": 42,
+      "req": "14329",
+      "title": "取消不改变库存",
+      "result": "PASS",
+      "expect": "28",
+      "actual": "28",
+      "note": ""
+    },
+    {
+      "seq": 43,
+      "req": "14328",
+      "title": "库存不足 409 STOCK_NOT_ENOUGH",
+      "result": "PASS",
+      "expect": "409+STOCK_NOT_ENOUGH",
+      "actual": "409 STOCK_NOT_ENOUGH",
+      "note": ""
+    },
+    {
+      "seq": 44,
+      "req": "14328",
+      "title": "库存不足不扣库存",
+      "result": "PASS",
+      "expect": "3",
+      "actual": "3",
+      "note": ""
+    },
+    {
+      "seq": 45,
+      "req": "14322",
+      "title": "创建 200/201",
+      "result": "PASS",
+      "expect": "201",
+      "actual": "201",
+      "note": ""
+    },
+    {
+      "seq": 46,
+      "req": "14322",
+      "title": "含 id/line_items/currency/buyer",
+      "result": "PASS",
+      "expect": "四字段",
+      "actual": "['id', 'status', 'created_at', 'currency', 'buyer', 'line_items', 'messages', 'updated_at', 'links']",
+      "note": ""
+    },
+    {
+      "seq": 47,
+      "req": "14322",
+      "title": "创建不扣库存",
+      "result": "PASS",
+      "expect": "15",
+      "actual": "15",
+      "note": ""
+    },
+    {
+      "seq": 48,
+      "req": "14322",
+      "title": "同幂等键同一 Cart",
+      "result": "PASS",
+      "expect": "cart_a10d33ea-2aa2-4ac1-9acd-581e55b1cdce",
+      "actual": "cart_a10d33ea-2aa2-4ac1-9acd-581e55b1cdce",
+      "note": ""
+    },
+    {
+      "seq": 49,
+      "req": "14323",
+      "title": "检索 200",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 50,
+      "req": "14323",
+      "title": "不存在 404 CART_NOT_FOUND",
+      "result": "PASS",
+      "expect": "404+CART_NOT_FOUND",
+      "actual": "404 CART_NOT_FOUND",
+      "note": ""
+    },
+    {
+      "seq": 51,
+      "req": "14324",
+      "title": "更新数量 3",
+      "result": "PASS",
+      "expect": "200+qty=3",
+      "actual": "200 qty=3",
+      "note": ""
+    },
+    {
+      "seq": 52,
+      "req": "14324",
+      "title": "全量替换无残留",
+      "result": "PASS",
+      "expect": "1",
+      "actual": "1",
+      "note": ""
+    },
+    {
+      "seq": 53,
+      "req": "14324",
+      "title": "更新不扣库存",
+      "result": "PASS",
+      "expect": "15",
+      "actual": "15",
+      "note": ""
+    },
+    {
+      "seq": 54,
+      "req": "14325",
+      "title": "取消 200",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 55,
+      "req": "14325",
+      "title": "取消后 404",
+      "result": "PASS",
+      "expect": "404",
+      "actual": "404",
+      "note": ""
+    },
+    {
+      "seq": 56,
+      "req": "14343",
+      "title": "返回 200",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 57,
+      "req": "14343",
+      "title": "含 email/items/total",
+      "result": "PASS",
+      "expect": "三字段",
+      "actual": "['email', 'items', 'total']",
+      "note": ""
+    },
+    {
+      "seq": 58,
+      "req": "14343",
+      "title": "limit 生效",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 59,
+      "req": "14343",
+      "title": "无 token 401",
+      "result": "PASS",
+      "expect": "401",
+      "actual": "401",
+      "note": ""
+    },
+    {
+      "seq": 60,
+      "req": "14343",
+      "title": "版本不匹配 400",
+      "result": "PASS",
+      "expect": "400",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 61,
+      "req": "14343",
+      "title": "limit 非法被拒或忽略",
+      "result": "PASS",
+      "expect": "200/400",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 62,
+      "req": "14343",
+      "title": "缺 email 参数被拒或返回空",
+      "result": "PASS",
+      "expect": "200/400",
+      "actual": "400",
+      "note": ""
+    },
+    {
+      "seq": 63,
+      "req": "14342",
+      "title": "详情含 viewCount 字段",
+      "result": "PASS",
+      "expect": "存在",
+      "actual": "1",
+      "note": ""
+    },
+    {
+      "seq": 64,
+      "req": "14342",
+      "title": "同会话 24h 内去重（再访问不增）",
+      "result": "PASS",
+      "expect": "4 次访问 viewCount 恒定",
+      "actual": "[1, 1, 1, 1]",
+      "note": "游客按 visitor_session cookie 去重，会话 cookie=c701a906"
+    },
+    {
+      "seq": 65,
+      "req": "14342",
+      "title": "新会话重新计数",
+      "result": "PASS",
+      "expect": "2（旧值+1）",
+      "actual": "2",
+      "note": "清 cookie 后视作新访客"
+    },
+    {
+      "seq": 66,
+      "req": "14342",
+      "title": "热度排序 200",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 67,
+      "req": "14342",
+      "title": "热度排序降序",
+      "result": "PASS",
+      "expect": "降序",
+      "actual": "[2, 0, 0, 0, 0, 0, 0]",
+      "note": ""
+    },
+    {
+      "seq": 68,
+      "req": "14342",
+      "title": "默认排序（latest）有数据",
+      "result": "PASS",
+      "expect": "有数据",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 69,
+      "req": "14342",
+      "title": "feed 输出协议字段完整性",
+      "result": "PASS",
+      "expect": "feed 商品含 ACP 协议约定字段",
+      "actual": "11 个协议字段齐全",
+      "note": "协议字段完整，符合 ACP 约定"
+    },
+    {
+      "seq": 70,
+      "req": "14344",
+      "title": "products 为数组",
+      "result": "PASS",
+      "expect": "array",
+      "actual": "list",
+      "note": ""
+    },
+    {
+      "seq": 71,
+      "req": "14344",
+      "title": "推荐不超过 3 个",
+      "result": "PASS",
+      "expect": "<=3",
+      "actual": "3",
+      "note": ""
+    },
+    {
+      "seq": 72,
+      "req": "14344",
+      "title": "推荐均为真实在售商品",
+      "result": "PASS",
+      "expect": "全部有效",
+      "actual": "3 个有效",
+      "note": ""
+    },
+    {
+      "seq": 73,
+      "req": "14344",
+      "title": "不存在商品推荐为空",
+      "result": "PASS",
+      "expect": "空",
+      "actual": "[]",
+      "note": ""
+    },
+    {
+      "seq": 74,
+      "req": "14344",
+      "title": "未新增协议端点",
+      "result": "PASS",
+      "expect": "3 类",
+      "actual": "['product_feed', 'carts', 'checkout', 'merchant_chat']",
+      "note": ""
+    },
+    {
+      "seq": 75,
+      "req": "14331",
+      "title": "发现文档免鉴权可访问",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": ""
+    },
+    {
+      "seq": 76,
+      "req": "14331",
+      "title": "endpoints 为绝对地址",
+      "result": "PASS",
+      "expect": "http 开头",
+      "actual": "http://127.0.0.1:3100/api/agent/feed",
+      "note": ""
+    },
+    {
+      "seq": 77,
+      "req": "14331",
+      "title": "仓库无明文 API Key",
+      "result": "PASS",
+      "expect": "无泄露",
+      "actual": "[]",
+      "note": ""
+    },
+    {
+      "seq": 78,
+      "req": "14331",
+      "title": "自测可达：feed 带 key 可调",
+      "result": "PASS",
+      "expect": "200",
+      "actual": "200",
+      "note": ""
+    }
+  ]
+}

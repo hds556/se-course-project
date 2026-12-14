@@ -1,0 +1,193 @@
+{
+  "run_at": "2026-12-13 15:54:12",
+  "total": 18,
+  "passed": 18,
+  "failed": 0,
+  "rate": 100.0,
+  "by_area": {
+    "并发不超卖": {
+      "total": 6,
+      "pass": 6
+    },
+    "库存1抢购": {
+      "total": 3,
+      "pass": 3
+    },
+    "幂等并发": {
+      "total": 5,
+      "pass": 5
+    },
+    "读并发": {
+      "total": 2,
+      "pass": 2
+    },
+    "混合并发": {
+      "total": 2,
+      "pass": 2
+    }
+  },
+  "cases": [
+    {
+      "seq": 1,
+      "area": "并发不超卖",
+      "title": "20 并发建会话全部成功",
+      "result": "PASS",
+      "expect": "20 个会话",
+      "actual": "20 个，耗时 252 ms",
+      "note": ""
+    },
+    {
+      "seq": 2,
+      "area": "并发不超卖",
+      "title": "建会话不扣库存（并发下仍成立）",
+      "result": "PASS",
+      "expect": "20",
+      "actual": "20",
+      "note": ""
+    },
+    {
+      "seq": 3,
+      "area": "并发不超卖",
+      "title": "成功下单数 = 成交扣减数",
+      "result": "PASS",
+      "expect": "20 件",
+      "actual": "20 件（库存 20→0）",
+      "note": ""
+    },
+    {
+      "seq": 4,
+      "area": "并发不超卖",
+      "title": "库存不为负（不超卖）",
+      "result": "PASS",
+      "expect": ">=0",
+      "actual": "0",
+      "note": ""
+    },
+    {
+      "seq": 5,
+      "area": "并发不超卖",
+      "title": "失败请求均为 409 库存不足",
+      "result": "PASS",
+      "expect": "0",
+      "actual": "0",
+      "note": ""
+    },
+    {
+      "seq": 6,
+      "area": "并发不超卖",
+      "title": "无 5xx 服务端错误",
+      "result": "PASS",
+      "expect": "无 5xx",
+      "actual": "无",
+      "note": ""
+    },
+    {
+      "seq": 7,
+      "area": "库存1抢购",
+      "title": "成功抢到的人数不超过库存",
+      "result": "PASS",
+      "expect": "<=3",
+      "actual": "1",
+      "note": ""
+    },
+    {
+      "seq": 8,
+      "area": "库存1抢购",
+      "title": "库存不被抢成负数",
+      "result": "PASS",
+      "expect": ">=0",
+      "actual": "0",
+      "note": ""
+    },
+    {
+      "seq": 9,
+      "area": "库存1抢购",
+      "title": "库存耗尽",
+      "result": "PASS",
+      "expect": "0",
+      "actual": "0",
+      "note": ""
+    },
+    {
+      "seq": 10,
+      "area": "幂等并发",
+      "title": "同幂等键并发只产生 1 个资源",
+      "result": "PASS",
+      "expect": "1 个",
+      "actual": "1 个",
+      "note": ""
+    },
+    {
+      "seq": 11,
+      "area": "幂等并发",
+      "title": "全部请求为成功响应（重放也算成功）",
+      "result": "PASS",
+      "expect": "全部 200/201",
+      "actual": "全部成功",
+      "note": ""
+    },
+    {
+      "seq": 12,
+      "area": "幂等并发",
+      "title": "同一会话并发 complete 只成功 1 次",
+      "result": "PASS",
+      "expect": "1 次",
+      "actual": "1",
+      "note": ""
+    },
+    {
+      "seq": 13,
+      "area": "幂等并发",
+      "title": "其余请求返回 409",
+      "result": "PASS",
+      "expect": "9",
+      "actual": "9",
+      "note": ""
+    },
+    {
+      "seq": 14,
+      "area": "幂等并发",
+      "title": "库存只扣减 1 件",
+      "result": "PASS",
+      "expect": "1",
+      "actual": "1",
+      "note": ""
+    },
+    {
+      "seq": 15,
+      "area": "读并发",
+      "title": "feed P95 < 500ms",
+      "result": "PASS",
+      "expect": "<500ms",
+      "actual": "72.4 ms",
+      "note": "吞吐 488 req/s（本机单实例，绝对值仅留痕）"
+    },
+    {
+      "seq": 16,
+      "area": "读并发",
+      "title": "商品列表 P95 < 500ms",
+      "result": "PASS",
+      "expect": "<500ms",
+      "actual": "46.7 ms",
+      "note": "吞吐 728 req/s（本机单实例，绝对值仅留痕）"
+    },
+    {
+      "seq": 17,
+      "area": "混合并发",
+      "title": "8 秒混合读写无 5xx",
+      "result": "PASS",
+      "expect": "无 5xx",
+      "actual": "写错误 0，读错误 0",
+      "note": ""
+    },
+    {
+      "seq": 18,
+      "area": "混合并发",
+      "title": "读 P95 < 500ms",
+      "result": "PASS",
+      "expect": "<500ms",
+      "actual": "163.4 ms",
+      "note": ""
+    }
+  ]
+}

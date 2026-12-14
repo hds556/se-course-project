@@ -1,0 +1,217 @@
+{
+  "suite": "第六次迭代·前端交互与端到端测试",
+  "version": "V1.0",
+  "executed_at": "2026-12-13T07:55:07.745Z",
+  "base": "http://127.0.0.1:3100",
+  "total": 41,
+  "passed": 41,
+  "failed": 0,
+  "js_errors": [],
+  "results": [
+    {
+      "id": "FE-01",
+      "result": "PASS",
+      "detail": "首页 200 且标题/品牌正确"
+    },
+    {
+      "id": "FE-02",
+      "result": "PASS",
+      "detail": "静态资源加载 {\"catalog.css\":200,\"app.js\":200}"
+    },
+    {
+      "id": "FE-03",
+      "result": "PASS",
+      "detail": "商品网格渲染出 6 个卡片"
+    },
+    {
+      "id": "FE-04",
+      "result": "PASS",
+      "detail": "结果计数非空: 共 6 件在售商品"
+    },
+    {
+      "id": "FE-05",
+      "result": "PASS",
+      "detail": "类别下拉有 6 个选项"
+    },
+    {
+      "id": "FE-06",
+      "result": "PASS",
+      "detail": "导航链接齐全 [\"/cart.html\",\"/favorites.html\",\"/orders.html\",\"/addresses.html\",\"/customer-login.html\",\"/register.html\",\"/admin.html\"]"
+    },
+    {
+      "id": "FE-07",
+      "result": "PASS",
+      "detail": "搜索「保温杯」收敛 6→2，结果无无关商品"
+    },
+    {
+      "id": "FE-08",
+      "result": "PASS",
+      "detail": "重置后恢复商品列表 6 项"
+    },
+    {
+      "id": "FE-09",
+      "result": "PASS",
+      "detail": "按热度排序后列表仍正常 6 项"
+    },
+    {
+      "id": "FE-10",
+      "result": "PASS",
+      "detail": "类别筛选提交后列表正常 3 项"
+    },
+    {
+      "id": "FE-11",
+      "result": "PASS",
+      "detail": "点击商品打开详情区"
+    },
+    {
+      "id": "FE-12",
+      "result": "PASS",
+      "detail": "详情含价格信息"
+    },
+    {
+      "id": "FE-13",
+      "result": "PASS",
+      "detail": "详情有加入购物车按钮"
+    },
+    {
+      "id": "FE-14",
+      "result": "PASS",
+      "detail": "列表/详情无注入的 script 标签（前端转义）"
+    },
+    {
+      "id": "FE-15",
+      "result": "PASS",
+      "detail": "注册表单 6 字段齐全 [\"username\",\"password\",\"confirm\",\"phone\",\"email\",\"defaultPlace\"]"
+    },
+    {
+      "id": "FE-16",
+      "result": "PASS",
+      "detail": "密码不一致前端校验: 两次输入的密码不一致"
+    },
+    {
+      "id": "FE-17",
+      "result": "PASS",
+      "detail": "注册成功跳转登录页 http://127.0.0.1:3100/customer-login.html?registered=1"
+    },
+    {
+      "id": "FE-18",
+      "result": "PASS",
+      "detail": "客户登录跳转订单页 http://127.0.0.1:3100/orders.html"
+    },
+    {
+      "id": "FE-19",
+      "result": "PASS",
+      "detail": "登录后导航显示当前用户"
+    },
+    {
+      "id": "FE-20",
+      "result": "PASS",
+      "detail": "未登录访问订单页被拦截 http://127.0.0.1:3100/customer-login.html?redirect=%2Forders.html"
+    },
+    {
+      "id": "FE-21",
+      "result": "PASS",
+      "detail": "未登录访问客户列表被拦截 http://127.0.0.1:3100/login.html"
+    },
+    {
+      "id": "FE-22",
+      "result": "PASS",
+      "detail": "退出登录后恢复登录入口"
+    },
+    {
+      "id": "FE-23",
+      "result": "PASS",
+      "detail": "详情页加入购物车"
+    },
+    {
+      "id": "FE-24",
+      "result": "PASS",
+      "detail": "购物车页显示条目"
+    },
+    {
+      "id": "FE-25",
+      "result": "PASS",
+      "detail": "勾选与合计显示: ¥10.00"
+    },
+    {
+      "id": "FE-26",
+      "result": "PASS",
+      "detail": "提交订单弹窗出现"
+    },
+    {
+      "id": "FE-27",
+      "result": "PASS",
+      "detail": "订单页显示新订单（订单号/客户下单/¥10.00）"
+    },
+    {
+      "id": "FE-28",
+      "result": "PASS",
+      "detail": "地址页新增地址成功且标题正确，字段数 2"
+    },
+    {
+      "id": "FE-29",
+      "result": "PASS",
+      "detail": "收藏页正常加载"
+    },
+    {
+      "id": "FE-30",
+      "result": "PASS",
+      "detail": "购买历史页需卖家登录态，未登录跳登录页 http://127.0.0.1:3100/login.html"
+    },
+    {
+      "id": "FE-31",
+      "result": "PASS",
+      "detail": "卖家登录跳转后台 http://127.0.0.1:3100/admin.html#inventory"
+    },
+    {
+      "id": "FE-32",
+      "result": "PASS",
+      "detail": "后台在售商品表渲染 6 行"
+    },
+    {
+      "id": "FE-33",
+      "result": "PASS",
+      "detail": "后台表头含浏览量列: 商品|价格|类别|库存|浏览量|状态|操作"
+    },
+    {
+      "id": "FE-34",
+      "result": "PASS",
+      "detail": "客户管理 tab 显示 10 行客户数据，表头 用户名|电话|默认交易地点|注册时间|操作"
+    },
+    {
+      "id": "FE-35",
+      "result": "PASS",
+      "detail": "二级类别管理 tab 显示类别树: 水具重命名删除└ 保温杯重命名删除└ 玻璃器皿重命名删除食品重命名删除└ 零食重命名删除└ 坚果重命名删除FE一级fes"
+    },
+    {
+      "id": "FE-36",
+      "result": "PASS",
+      "detail": "历史商品 tab 可切换"
+    },
+    {
+      "id": "FE-37",
+      "result": "PASS",
+      "detail": "发布商品表单字段齐全 6"
+    },
+    {
+      "id": "FE-38",
+      "result": "PASS",
+      "detail": "卖家订单处理页加载"
+    },
+    {
+      "id": "FE-39",
+      "result": "PASS",
+      "detail": "卖家售后处理页加载"
+    },
+    {
+      "id": "FE-40",
+      "result": "PASS",
+      "detail": "页面无未捕获 JS 异常"
+    },
+    {
+      "id": "FE-41",
+      "result": "PASS",
+      "detail": "卖家查看客户购买历史页加载 http://127.0.0.1:3100/customer-purchases.html?id=26"
+    }
+  ]
+}

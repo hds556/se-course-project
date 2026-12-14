@@ -1,0 +1,46 @@
+准备完成：卖家会话、类别 id=8、专用商品 id=8
+PASS FE-01  首页 200 且标题/品牌正确
+PASS FE-02  静态资源加载 {"catalog.css":200,"app.js":200}
+PASS FE-03  商品网格渲染出 6 个卡片
+PASS FE-04  结果计数非空: 共 6 件在售商品
+PASS FE-05  类别下拉有 6 个选项
+PASS FE-06  导航链接齐全 ["/cart.html","/favorites.html","/orders.html","/addresses.html","/customer-login.html","/register.html","/admin.html"]
+PASS FE-07  搜索「保温杯」收敛 6→2，结果无无关商品
+PASS FE-08  重置后恢复商品列表 6 项
+PASS FE-09  按热度排序后列表仍正常 6 项
+PASS FE-10  类别筛选提交后列表正常 3 项
+PASS FE-11  点击商品打开详情区
+PASS FE-12  详情含价格信息
+PASS FE-13  详情有加入购物车按钮
+PASS FE-14  列表/详情无注入的 script 标签（前端转义）
+PASS FE-15  注册表单 6 字段齐全 ["username","password","confirm","phone","email","defaultPlace"]
+PASS FE-16  密码不一致前端校验: 两次输入的密码不一致
+PASS FE-17  注册成功跳转登录页 http://127.0.0.1:3100/customer-login.html?registered=1
+PASS FE-18  客户登录跳转订单页 http://127.0.0.1:3100/orders.html
+PASS FE-19  登录后导航显示当前用户
+PASS FE-20  未登录访问订单页被拦截 http://127.0.0.1:3100/customer-login.html?redirect=%2Forders.html
+PASS FE-21  未登录访问客户列表被拦截 http://127.0.0.1:3100/login.html
+PASS FE-22  退出登录后恢复登录入口
+PASS FE-23  详情页加入购物车
+PASS FE-24  购物车页显示条目
+PASS FE-25  勾选与合计显示: ¥10.00
+PASS FE-26  提交订单弹窗出现
+PASS FE-27  订单页显示新订单（订单号/客户下单/¥10.00）
+PASS FE-28  地址页新增地址成功且标题正确，字段数 2
+PASS FE-29  收藏页正常加载
+PASS FE-30  购买历史页需卖家登录态，未登录跳登录页 http://127.0.0.1:3100/login.html
+PASS FE-31  卖家登录跳转后台 http://127.0.0.1:3100/admin.html#inventory
+PASS FE-32  后台在售商品表渲染 6 行
+PASS FE-33  后台表头含浏览量列: 商品|价格|类别|库存|浏览量|状态|操作
+PASS FE-34  客户管理 tab 显示 10 行客户数据，表头 用户名|电话|默认交易地点|注册时间|操作
+PASS FE-35  二级类别管理 tab 显示类别树: 水具重命名删除└ 保温杯重命名删除└ 玻璃器皿重命名删除食品重命名删除└ 零食重命名删除└ 坚果重命名删除FE一级fes
+PASS FE-36  历史商品 tab 可切换
+PASS FE-37  发布商品表单字段齐全 6
+PASS FE-38  卖家订单处理页加载
+PASS FE-39  卖家售后处理页加载
+PASS FE-40  页面无未捕获 JS 异常
+PASS FE-41  卖家查看客户购买历史页加载 http://127.0.0.1:3100/customer-purchases.html?id=26
+
+========================================================================
+前端交互与端到端测试合计 41 条：PASS 41 / FAIL 0
+========================================================================

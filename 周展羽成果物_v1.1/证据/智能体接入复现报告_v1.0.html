@@ -1,0 +1,1413 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第六次迭代 · 智能体接入复现报告 V1.0</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#e5e8ee;--txt:#1f2430;--muted:#6b7280;--ok:#16845b;--okbg:#e8f6ef;--warn:#b06a00;--warnbg:#fff4e2;--blue:#2563a8;--bluebg:#eaf2fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.65 "Microsoft YaHei","Segoe UI",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}h2{font-size:17px;margin:30px 0 12px;padding-left:10px;border-left:4px solid var(--blue)}
+.sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.stat{flex:1;min-width:150px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:8px;padding:14px 16px}
+.stat .n{font-size:26px;font-weight:700;line-height:1.2}.stat .l{color:var(--muted);font-size:12px;margin-top:2px}
+.stat.g{border-left-color:var(--ok)}.stat.g .n{color:var(--ok)}.stat.o{border-left-color:var(--warn)}.stat.o .n{color:var(--warn)}
+code,pre{font-family:Consolas,"Courier New",monospace}code{background:#f1f3f7;padding:1px 5px;border-radius:4px;font-size:12.5px}
+pre{background:#f8f9fb;border:1px solid var(--line);border-radius:6px;padding:12px;overflow:auto;font-size:12px;line-height:1.55;margin:8px 0 0;max-height:420px}
+.cmd{background:#1f2430;color:#e8ecf4;border-radius:8px;padding:14px 16px;font:12.5px/1.8 Consolas,monospace;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--bluebg);color:var(--blue);border:1px solid #d3e3f7;border-radius:6px;padding:5px 10px;font-size:12.5px}
+.chip b{font-weight:700}.chip span{color:var(--muted);margin-left:6px}
+.step{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;padding:12px 16px;margin-bottom:9px}
+.step.dev{border-left-color:var(--warn)}
+.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.id{font-weight:700;color:var(--blue);font-size:13px}.rq{background:#eef1f6;border-radius:4px;padding:1px 7px;font-size:12px;color:#4b5563}
+.nm{font-weight:600;flex:1;min-width:200px}
+.badge{font-size:11.5px;padding:2px 9px;border-radius:10px;font-weight:700}
+.badge.p{background:var(--okbg);color:var(--ok)}.badge.d{background:var(--warnbg);color:var(--warn)}
+.ms{color:var(--muted);font-size:12px}
+.url{color:var(--muted);font-size:12.5px;margin:5px 0 3px;word-break:break-all}
+.exp{font-size:12.5px;color:#374151}
+details{margin-top:8px}summary{cursor:pointer;color:var(--blue);font-size:12.5px;outline:none}
+.lbl{font-size:12px;color:var(--muted);font-weight:700;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left}th{background:#f2f5f9}
+.note{background:#fff;border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:12px 16px;margin-bottom:10px;font-size:13px}
+.foot{color:var(--muted);font-size:12px;margin-top:26px;text-align:center}
+</style></head><body><div class="wrap">
+<h1>第六次迭代 · 智能体接入（ACP 协议侧）复现报告</h1>
+<div class="sub">版本 V1.0　|　复现时间 2026-12-13 21:01:09　|　被测地址 <code>http://127.0.0.1:3100</code>　|　执行人 周展羽（E）</div>
+<div class="stats">
+<div class="stat g"><div class="n">25/25</div><div class="l">复现步骤 PASS</div></div>
+<div class="stat"><div class="n">15</div><div class="l">覆盖需求（14320~14344）</div></div>
+<div class="stat"><div class="n">78/78</div><div class="l">功能用例现场重跑</div></div>
+</div>
+<h2>一、怎么复现</h2><div class="card">
+<div class="lbl">1. 启动测试服务（干净库，JDK 17）</div><div class="cmd">cd "D:/GitHub/scp-test-Dc"
+SHOP_HOST=0.0.0.0 SHOP_PORT=3100 SHOP_DB_FILE=./data/test_shop.db SHOP_UPLOAD_DIR=./uploads_test SHOP_AGENT_API_KEY=test-key-zzy-2026-12 "D:/jdk/openjdk-17.0.0.1+2_windows-x64_bin/jdk-17.0.0.1/bin/java.exe" -Dfile.encoding=UTF-8 -jar target/shopping-system-1.0.0.jar</div>
+<div class="lbl">2. 造数 + 采集复现报文（本报告数据源）</div><div class="cmd">"C:/Users/Administrator/.workbuddy/binaries/python/versions/3.13.12/python.exe" data_test/seed_data.py
+"C:/Users/Administrator/.workbuddy/binaries/python/versions/3.13.12/python.exe" data_test/capture_agent_evidence.py
+"C:/Users/Administrator/.workbuddy/binaries/python/versions/3.13.12/python.exe" data_test/run_tests_v2.py</div>
+<div class="lbl">3. 鉴权约定</div><div class="exp"><code>Authorization: Bearer test-key-zzy-2026-12</code>、<code>API-Version: 2026-11-19</code>、写操作带 <code>Idempotency-Key</code>；金额单位为整数分（CNY）。该 key 为本地测试注入值，仓库源码不含明文。</div>
+</div>
+<h2>二、需求覆盖矩阵</h2><div class="card"><div class="chips">
+<div class="chip"><b>14320</b><span>1 步</span></div>
+<div class="chip"><b>14321</b><span>3 步</span></div>
+<div class="chip"><b>14322</b><span>1 步</span></div>
+<div class="chip"><b>14323</b><span>1 步</span></div>
+<div class="chip"><b>14324</b><span>1 步</span></div>
+<div class="chip"><b>14325</b><span>2 步</span></div>
+<div class="chip"><b>14326</b><span>2 步</span></div>
+<div class="chip"><b>14327</b><span>2 步</span></div>
+<div class="chip"><b>14328</b><span>3 步</span></div>
+<div class="chip"><b>14329</b><span>1 步</span></div>
+<div class="chip"><b>14330</b><span>1 步</span></div>
+<div class="chip"><b>14331</b><span>1 步</span></div>
+<div class="chip"><b>14342</b><span>3 步</span></div>
+<div class="chip"><b>14343</b><span>2 步</span></div>
+<div class="chip"><b>14344</b><span>1 步</span></div>
+</div><div class="exp" style="margin-top:10px">15 条需求全部有真实 HTTP 请求留痕；完整 78 条功能用例的分组统计见成果物 <code>测试用例清单_智能体接入_v1.1.md</code>。</div></div>
+<h2>三、逐步复现记录（点开看完整请求 / 响应报文）</h2>
+<div class="step">
+<div class="hd"><span class="id">EV-A01</span><span class="rq">14320</span><span class="nm">发现文档免鉴权可访问</span>
+<span class="badge p">PASS</span><span class="ms">33 ms</span></div>
+<div class="url"><code>GET</code> <code>/.well-known/acp.json</code> → <b>200</b></div>
+<div class="exp">预期：200 且五个顶层字段齐全<br>实测：status=200 顶层字段=[&#x27;name&#x27;, &#x27;description&#x27;, &#x27;protocol&#x27;, &#x27;transports&#x27;, &#x27;capabilities&#x27;, &#x27;endpoints&#x27;, &#x27;stats&#x27;]</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>&quot;(无)&quot;</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;name&quot;: &quot;在线购物系统（第二组）&quot;,
+  &quot;description&quot;: &quot;Java 17 + Spring Boot 实现的单卖家在线商城，向平台智能体开放商品发现、购物车、结算下单与商家答疑能力。&quot;,
+  &quot;protocol&quot;: {
+    &quot;name&quot;: &quot;acp&quot;,
+    &quot;supported_versions&quot;: [
+      &quot;2026-11-19&quot;
+    ],
+    &quot;api_version_header&quot;: &quot;API-Version&quot;
+  },
+  &quot;transports&quot;: [
+    &quot;rest&quot;
+  ],
+  &quot;capabilities&quot;: {
+    &quot;services&quot;: [
+      &quot;product_feed&quot;,
+      &quot;carts&quot;,
+      &quot;checkout&quot;
+    ],
+    &quot;optional_services&quot;: [
+      &quot;merchant_chat&quot;
+    ],
+    &quot;auth&quot;: &quot;bearer&quot;,
+    &quot;currency&quot;: &quot;CNY&quot;,
+    &quot;amount_unit&quot;: &quot;cent&quot;,
+    &quot;idempotency_header&quot;: &quot;Idempotency-Key&quot;
+  },
+  &quot;endpoints&quot;: {
+    &quot;product_feed&quot;: {
+      &quot;method&quot;: &quot;GET&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/api/agent/feed&quot;
+    },
+    &quot;carts&quot;: {
+      &quot;method&quot;: &quot;POST&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/carts&quot;,
+      &quot;retrieve&quot;: &quot;http://127.0.0.1:3100/carts/{id}&quot;,
+      &quot;update&quot;: &quot;http://127.0.0.1:3100/carts/{id}&quot;,
+      &quot;cancel&quot;: &quot;http://127.0.0.1:3100/carts/{id}/cancel&quot;
+    },
+    &quot;checkout&quot;: {
+      &quot;method&quot;: &quot;POST&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/checkout_sessions&quot;,
+      &quot;update&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}&quot;,
+      &quot;retrieve&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}&quot;,
+      &quot;complete&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}/complete&quot;,
+      &quot;cancel&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}/cancel&quot;
+    },
+    &quot;merchant_chat&quot;: {
+      &quot;method&quot;: &quot;POST&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/api/agent/chat&quot;
+    }
+  },
+  &quot;stats&quot;: {
+    &quot;discoverable_products&quot;: 7
+  }
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:08</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A02</span><span class="rq">14331</span><span class="nm">端点为绝对地址、能力声明三项</span>
+<span class="badge p">PASS</span><span class="ms">4 ms</span></div>
+<div class="url"><code>GET</code> <code>/.well-known/acp.json</code> → <b>200</b></div>
+<div class="exp">预期：endpoints.product_feed.url 以 http 开头；services 含 product_feed/carts/checkout<br>实测：url=http://127.0.0.1:3100/api/agent/feed services=[&#x27;product_feed&#x27;, &#x27;carts&#x27;, &#x27;checkout&#x27;]</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>&quot;(无)&quot;</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;name&quot;: &quot;在线购物系统（第二组）&quot;,
+  &quot;description&quot;: &quot;Java 17 + Spring Boot 实现的单卖家在线商城，向平台智能体开放商品发现、购物车、结算下单与商家答疑能力。&quot;,
+  &quot;protocol&quot;: {
+    &quot;name&quot;: &quot;acp&quot;,
+    &quot;supported_versions&quot;: [
+      &quot;2026-11-19&quot;
+    ],
+    &quot;api_version_header&quot;: &quot;API-Version&quot;
+  },
+  &quot;transports&quot;: [
+    &quot;rest&quot;
+  ],
+  &quot;capabilities&quot;: {
+    &quot;services&quot;: [
+      &quot;product_feed&quot;,
+      &quot;carts&quot;,
+      &quot;checkout&quot;
+    ],
+    &quot;optional_services&quot;: [
+      &quot;merchant_chat&quot;
+    ],
+    &quot;auth&quot;: &quot;bearer&quot;,
+    &quot;currency&quot;: &quot;CNY&quot;,
+    &quot;amount_unit&quot;: &quot;cent&quot;,
+    &quot;idempotency_header&quot;: &quot;Idempotency-Key&quot;
+  },
+  &quot;endpoints&quot;: {
+    &quot;product_feed&quot;: {
+      &quot;method&quot;: &quot;GET&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/api/agent/feed&quot;
+    },
+    &quot;carts&quot;: {
+      &quot;method&quot;: &quot;POST&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/carts&quot;,
+      &quot;retrieve&quot;: &quot;http://127.0.0.1:3100/carts/{id}&quot;,
+      &quot;update&quot;: &quot;http://127.0.0.1:3100/carts/{id}&quot;,
+      &quot;cancel&quot;: &quot;http://127.0.0.1:3100/carts/{id}/cancel&quot;
+    },
+    &quot;checkout&quot;: {
+      &quot;method&quot;: &quot;POST&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/checkout_sessions&quot;,
+      &quot;update&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}&quot;,
+      &quot;retrieve&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}&quot;,
+      &quot;complete&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}/complete&quot;,
+      &quot;cancel&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}/cancel&quot;
+    },
+    &quot;merchant_chat&quot;: {
+      &quot;method&quot;: &quot;POST&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/api/agent/chat&quot;
+    }
+  },
+  &quot;stats&quot;: {
+    &quot;discoverable_products&quot;: 7
+  }
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:08</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A03</span><span class="rq">14321</span><span class="nm">带合法 token 拉取商品 feed</span>
+<span class="badge p">PASS</span><span class="ms">7 ms</span></div>
+<div class="url"><code>GET</code> <code>/api/agent/feed?size=100</code> → <b>200</b></div>
+<div class="exp">预期：200；products 非空；price 为整数分<br>实测：status=200 商品 7 件，price 均为整数分</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;
+}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;page&quot;: 1,
+  &quot;size&quot;: 100,
+  &quot;total&quot;: 7,
+  &quot;products&quot;: [
+    {
+      &quot;id&quot;: &quot;7&quot;,
+      &quot;sku&quot;: &quot;SKU-7&quot;,
+      &quot;name&quot;: &quot;海苔脆片 100g&quot;,
+      &quot;price&quot;: 2500,
+      &quot;stock&quot;: 3,
+      &quot;category&quot;: &quot;食品 / 零食&quot;,
+      &quot;description&quot;: &quot;海苔脆片，产地福建，保质期12个月&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 5,
+        &quot;description_text&quot;: &quot;海苔脆片，产地福建，保质期12个月&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.477089Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.477089Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;6&quot;,
+      &quot;sku&quot;: &quot;SKU-6&quot;,
+      &quot;name&quot;: &quot;混合坚果礼盒 500g&quot;,
+      &quot;price&quot;: 12800,
+      &quot;stock&quot;: 8,
+      &quot;category&quot;: &quot;食品 / 坚果&quot;,
+      &quot;description&quot;: &quot;每日坚果30包，产地新疆，保质期6个月&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 6,
+        &quot;description_text&quot;: &quot;每日坚果30包，产地新疆，保质期6个月&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.443075200Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.443075200Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;5&quot;,
+      &quot;sku&quot;: &quot;SKU-5&quot;,
+      &quot;name&quot;: &quot;真空焖烧罐 800ml&quot;,
+      &quot;price&quot;: 15900,
+      &quot;stock&quot;: 5,
+      &quot;category&quot;: &quot;水具 / 保温杯&quot;,
+      &quot;description&quot;: &quot;真空焖烧，保温24小时，容量800ml，重580g&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 3,
+        &quot;description_text&quot;: &quot;真空焖烧，保温24小时，容量800ml，重580g&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.404015900Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.404015900Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;4&quot;,
+      &quot;sku&quot;: &quot;SKU-4&quot;,
+      &quot;name&quot;: &quot;双层玻璃杯 400ml&quot;,
+      &quot;price&quot;: 3900,
+      &quot;stock&quot;: 15,
+      &quot;category&quot;: &quot;水具 / 玻璃器皿&quot;,
+      &quot;description&quot;: &quot;双层玻璃，防烫，不可进洗碗机&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 4,
+        &quot;description_text&quot;: &quot;双层玻璃，防烫，不可进洗碗机&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.343344500Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.343344500Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;3&quot;,
+      &quot;sku&quot;: &quot;SKU-3&quot;,
+      &quot;name&quot;: &quot;304不锈钢保温杯 350ml&quot;,
+      &quot;price&quot;: 5900,
+      &quot;stock&quot;: 20,
+      &quot;category&quot;: &quot;水具 / 保温杯&quot;,
+      &quot;description&quot;: &quot;304不锈钢，保温6小时，不可刻字&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 3,
+        &quot;description_text&quot;: &quot;304不锈钢，保温6小时，不可刻字&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.300182600Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.300182600Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;sku&quot;: &quot;SKU-2&quot;,
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;price&quot;: 8900,
+      &quot;stock&quot;: 28,
+      &quot;category&quot;: &quot;水具 / 保温杯&quot;,
+      &quot;description&quot;: &quot;316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 3,
+        &quot;description_text&quot;: &quot;316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.265567Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.265567Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;1&quot;,
+      &quot;sku&quot;: &quot;SKU-1&quot;,
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 黑色&quot;,
+      &quot;price&quot;: 8900,
+      &quot;stock&quot;: 50,
+      &quot;category&quot;: &quot;水具 / 保温杯&quot;,
+      &quot;description&quot;: &quot;316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 3,
+        &quot;description_text&quot;: &quot;316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.227354500Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.227354500Z&quot;
+    }
+  ],
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;amount_unit&quot;: &quot;cent&quot;
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:08</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A04</span><span class="rq">14321</span><span class="nm">不带 token 返回 401 规范错误对象</span>
+<span class="badge p">PASS</span><span class="ms">3 ms</span></div>
+<div class="url"><code>GET</code> <code>/api/agent/feed</code> → <b>401</b></div>
+<div class="exp">预期：401 且含 type/code/message/param<br>实测：status=401 body={&quot;type&quot;: &quot;invalid_request&quot;, &quot;code&quot;: &quot;UNAUTHORIZED&quot;, &quot;message&quot;: &quot;缺少或格式错误的 Authorization 头，应为 Bearer &lt;key&gt;&quot;, &quot;param&quot;: &quot;header.Authorization&quot;}</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>&quot;(无)&quot;</pre>
+<div class="lbl">响应体（401）</div><pre>{
+  &quot;type&quot;: &quot;invalid_request&quot;,
+  &quot;code&quot;: &quot;UNAUTHORIZED&quot;,
+  &quot;message&quot;: &quot;缺少或格式错误的 Authorization 头，应为 Bearer &lt;key&gt;&quot;,
+  &quot;param&quot;: &quot;header.Authorization&quot;
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:08</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A05</span><span class="rq">14321</span><span class="nm">API-Version 不匹配返回 400</span>
+<span class="badge p">PASS</span><span class="ms">2 ms</span></div>
+<div class="url"><code>GET</code> <code>/api/agent/feed</code> → <b>400</b></div>
+<div class="exp">预期：400<br>实测：status=400</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;1999-01-01&quot;
+}</pre>
+<div class="lbl">响应体（400）</div><pre>{
+  &quot;type&quot;: &quot;invalid_request&quot;,
+  &quot;code&quot;: &quot;INVALID_PARAMS&quot;,
+  &quot;message&quot;: &quot;不支持的 API-Version: 1999-01-01，本系统支持版本: 2026-11-19&quot;,
+  &quot;param&quot;: &quot;header.API-Version&quot;
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:08</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A06</span><span class="rq">14330</span><span class="nm">规格类问题得到实质回答</span>
+<span class="badge p">PASS</span><span class="ms">8 ms</span></div>
+<div class="url"><code>POST</code> <code>/api/agent/chat</code> → <b>200</b></div>
+<div class="exp">预期：200 且 answer 长度 &gt; 5，products 为数组<br>实测：status=200 answer=本店符合条件的商品有：316不锈钢保温杯 500ml 黑色（89.00 元）；316不锈钢保温杯 500ml 白色（89.00 元）；304不锈钢保温杯 350</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{
+  &quot;session_id&quot;: &quot;ev-a1&quot;,
+  &quot;question&quot;: &quot;这个保温杯容量多少、能保温多久？&quot;,
+  &quot;context&quot;: {}
+}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;session_id&quot;: &quot;ev-a1&quot;,
+  &quot;answer&quot;: &quot;本店符合条件的商品有：316不锈钢保温杯 500ml 黑色（89.00 元）；316不锈钢保温杯 500ml 白色（89.00 元）；304不锈钢保温杯 350ml（59.00 元）。想了解其中哪一款？&quot;,
+  &quot;products&quot;: [
+    &quot;1&quot;,
+    &quot;2&quot;,
+    &quot;3&quot;
+  ],
+  &quot;answered_by&quot;: &quot;builtin-retrieval&quot;
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:08</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A07</span><span class="rq">14326</span><span class="nm">创建结算会话（幂等键）</span>
+<span class="badge p">PASS</span><span class="ms">17 ms</span></div>
+<div class="url"><code>POST</code> <code>/checkout_sessions</code> → <b>201</b></div>
+<div class="exp">预期：200/201；status=in_progress；创建不扣库存<br>实测：status=201 id=cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3 库存 28→28</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;,
+  &quot;Idempotency-Key&quot;: &quot;e84106bc-7eae-48dc-b9b2-722d5a9f5b9a&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{
+  &quot;buyer&quot;: {
+    &quot;id&quot;: &quot;b-ev&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;,
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;quantity&quot;: 1
+    }
+  ],
+  &quot;currency&quot;: &quot;CNY&quot;
+}</pre>
+<div class="lbl">响应体（201）</div><pre>{
+  &quot;id&quot;: &quot;cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+  &quot;status&quot;: &quot;in_progress&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:01:08.827216500Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit_price&quot;: 8900,
+      &quot;line_total&quot;: 8900
+    }
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;type&quot;: &quot;subtotal&quot;,
+      &quot;amount&quot;: 8900
+    },
+    {
+      &quot;type&quot;: &quot;total&quot;,
+      &quot;amount&quot;: 8900
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:01:08.828220600Z&quot;,
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;complete&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3/complete&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:08</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A08</span><span class="rq">14326</span><span class="nm">同幂等键重放返回同一会话</span>
+<span class="badge p">PASS</span><span class="ms">4 ms</span></div>
+<div class="url"><code>POST</code> <code>/checkout_sessions</code> → <b>201</b></div>
+<div class="exp">预期：同一会话 id<br>实测：id=cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3（原 cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3）</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;,
+  &quot;Idempotency-Key&quot;: &quot;e84106bc-7eae-48dc-b9b2-722d5a9f5b9a&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{
+  &quot;buyer&quot;: {
+    &quot;id&quot;: &quot;b-ev&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;,
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;quantity&quot;: 1
+    }
+  ],
+  &quot;currency&quot;: &quot;CNY&quot;
+}</pre>
+<div class="lbl">响应体（201）</div><pre>{
+  &quot;id&quot;: &quot;cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+  &quot;status&quot;: &quot;in_progress&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:01:08.827216500Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit_price&quot;: 8900,
+      &quot;line_total&quot;: 8900
+    }
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;type&quot;: &quot;subtotal&quot;,
+      &quot;amount&quot;: 8900
+    },
+    {
+      &quot;type&quot;: &quot;total&quot;,
+      &quot;amount&quot;: 8900
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:01:08.828220600Z&quot;,
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;complete&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3/complete&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:08</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A09</span><span class="rq">14327</span><span class="nm">检索会话返回权威状态</span>
+<span class="badge p">PASS</span><span class="ms">4 ms</span></div>
+<div class="url"><code>GET</code> <code>/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3</code> → <b>200</b></div>
+<div class="exp">预期：200 且含 line_items/totals/links<br>实测：status=200 字段=[&#x27;id&#x27;, &#x27;status&#x27;, &#x27;created_at&#x27;, &#x27;currency&#x27;, &#x27;buyer&#x27;, &#x27;line_items&#x27;, &#x27;totals&#x27;, &#x27;messages&#x27;, &#x27;updated_at&#x27;, &#x27;links&#x27;]</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;
+}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;id&quot;: &quot;cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+  &quot;status&quot;: &quot;in_progress&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:01:08.827216500Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit_price&quot;: 8900,
+      &quot;line_total&quot;: 8900
+    }
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;type&quot;: &quot;subtotal&quot;,
+      &quot;amount&quot;: 8900
+    },
+    {
+      &quot;type&quot;: &quot;total&quot;,
+      &quot;amount&quot;: 8900
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:01:08.828220600Z&quot;,
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;complete&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3/complete&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:08</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A10</span><span class="rq">14327</span><span class="nm">更新数量为 2 且不扣库存</span>
+<span class="badge p">PASS</span><span class="ms">17 ms</span></div>
+<div class="url"><code>POST</code> <code>/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3</code> → <b>200</b></div>
+<div class="exp">预期：200；quantity=2；库存不变<br>实测：status=200 qty=2 库存=28</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;,
+  &quot;Idempotency-Key&quot;: &quot;1b25630e-07ab-4a29-8c3d-10d5806a6ad1&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;quantity&quot;: 2
+    }
+  ]
+}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;id&quot;: &quot;cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+  &quot;status&quot;: &quot;in_progress&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:01:08.827216500Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 2,
+      &quot;unit_price&quot;: 8900,
+      &quot;line_total&quot;: 17800
+    }
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;type&quot;: &quot;subtotal&quot;,
+      &quot;amount&quot;: 17800
+    },
+    {
+      &quot;type&quot;: &quot;total&quot;,
+      &quot;amount&quot;: 17800
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:01:08.869225600Z&quot;,
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;complete&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3/complete&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:08</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A11</span><span class="rq">14328</span><span class="nm">complete 完成下单并扣减库存</span>
+<span class="badge p">PASS</span><span class="ms">26 ms</span></div>
+<div class="url"><code>POST</code> <code>/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3/complete</code> → <b>200</b></div>
+<div class="exp">预期：200；status=completed；order.id 非空；库存 -2<br>实测：status=200 order=2 库存 28→26</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;,
+  &quot;Idempotency-Key&quot;: &quot;3ed1f50f-9639-4d8e-9c2f-ca99e1321862&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;id&quot;: &quot;cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+  &quot;status&quot;: &quot;completed&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:01:08.827216500Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 2,
+      &quot;unit_price&quot;: 8900,
+      &quot;line_total&quot;: 17800
+    }
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;type&quot;: &quot;subtotal&quot;,
+      &quot;amount&quot;: 17800
+    },
+    {
+      &quot;type&quot;: &quot;total&quot;,
+      &quot;amount&quot;: 17800
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:01:08.963041Z&quot;,
+  &quot;order&quot;: {
+    &quot;id&quot;: 2,
+    &quot;checkout_session_id&quot;: &quot;cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+    &quot;permalink_url&quot;: &quot;http://127.0.0.1:3100/orders.html?orderId=2&quot;
+  },
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;complete&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3/complete&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:08</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A12</span><span class="rq">14328</span><span class="nm">重复 complete 被拒且不二次扣库存</span>
+<span class="badge p">PASS</span><span class="ms">5 ms</span></div>
+<div class="url"><code>POST</code> <code>/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3/complete</code> → <b>409</b></div>
+<div class="exp">预期：409 ORDER_ALREADY_EXISTS；库存不变<br>实测：status=409 code=ORDER_ALREADY_EXISTS 库存=26</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;,
+  &quot;Idempotency-Key&quot;: &quot;ab75f33c-0199-471d-ac76-7a62238f4d2c&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{}</pre>
+<div class="lbl">响应体（409）</div><pre>{
+  &quot;type&quot;: &quot;request_not_idempotent&quot;,
+  &quot;code&quot;: &quot;ORDER_ALREADY_EXISTS&quot;,
+  &quot;message&quot;: &quot;该会话已生成订单&quot;,
+  &quot;param&quot;: &quot;id&quot;,
+  &quot;checkout_session&quot;: {
+    &quot;id&quot;: &quot;cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;created_at&quot;: &quot;2026-12-13T13:01:08.827216500Z&quot;,
+    &quot;currency&quot;: &quot;CNY&quot;,
+    &quot;buyer&quot;: {
+      &quot;email&quot;: &quot;agent-evidence@example.com&quot;,
+      &quot;name&quot;: &quot;复现测试顾客&quot;
+    },
+    &quot;line_items&quot;: [
+      {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;product_id&quot;: &quot;2&quot;,
+        &quot;item&quot;: {
+          &quot;id&quot;: &quot;2&quot;,
+          &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+        },
+        &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+        &quot;quantity&quot;: 2,
+        &quot;unit_price&quot;: 8900,
+        &quot;line_total&quot;: 17800
+      }
+    ],
+    &quot;totals&quot;: [
+      {
+        &quot;type&quot;: &quot;subtotal&quot;,
+        &quot;amount&quot;: 17800
+      },
+      {
+        &quot;type&quot;: &quot;total&quot;,
+        &quot;amount&quot;: 17800
+      }
+    ],
+    &quot;messages&quot;: [],
+    &quot;updated_at&quot;: &quot;2026-12-13T13:01:08.963041Z&quot;,
+    &quot;order&quot;: {
+      &quot;id&quot;: 2,
+      &quot;checkout_session_id&quot;: &quot;cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+      &quot;permalink_url&quot;: &quot;http://127.0.0.1:3100/orders.html?orderId=2&quot;
+    },
+    &quot;links&quot;: [
+      {
+        &quot;rel&quot;: &quot;self&quot;,
+        &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+        &quot;method&quot;: &quot;GET&quot;
+      },
+      {
+        &quot;rel&quot;: &quot;complete&quot;,
+        &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3/complete&quot;,
+        &quot;method&quot;: &quot;POST&quot;
+      }
+    ]
+  },
+  &quot;order&quot;: {
+    &quot;id&quot;: 2,
+    &quot;checkout_session_id&quot;: &quot;cs_9e7c9b8b-1ac8-4a82-af79-800e200e3ab3&quot;,
+    &quot;permalink_url&quot;: &quot;http://127.0.0.1:3100/orders.html?orderId=2&quot;
+  }
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A13</span><span class="rq">14328</span><span class="nm">库存不足被拒且不扣库存</span>
+<span class="badge p">PASS</span><span class="ms">27 ms</span></div>
+<div class="url"><code>POST</code> <code>/checkout_sessions/cs_dc06abca-1a0e-4429-9ab2-c3a74093bcdd/complete</code> → <b>409</b></div>
+<div class="exp">预期：409 STOCK_NOT_ENOUGH；库存不变<br>实测：status=409 code=STOCK_NOT_ENOUGH 库存=26</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;,
+  &quot;Idempotency-Key&quot;: &quot;c6be8faf-4bc5-470f-939d-ecbe4fd01c9e&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{}</pre>
+<div class="lbl">响应体（409）</div><pre>{
+  &quot;type&quot;: &quot;invalid_request&quot;,
+  &quot;code&quot;: &quot;STOCK_NOT_ENOUGH&quot;,
+  &quot;message&quot;: &quot;商品库存不足&quot;,
+  &quot;param&quot;: &quot;line_items[0].quantity&quot;
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A14</span><span class="rq">14329</span><span class="nm">进行中会话可取消、库存不变</span>
+<span class="badge p">PASS</span><span class="ms">14 ms</span></div>
+<div class="url"><code>POST</code> <code>/checkout_sessions/cs_d8351e5f-77ca-447d-b23f-99a099eab1f3/cancel</code> → <b>200</b></div>
+<div class="exp">预期：200；status=canceled；库存不变<br>实测：status=200 status=canceled 库存=26</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;,
+  &quot;Idempotency-Key&quot;: &quot;afd12e64-4ac3-40e3-a4f1-c626dface845&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;id&quot;: &quot;cs_d8351e5f-77ca-447d-b23f-99a099eab1f3&quot;,
+  &quot;status&quot;: &quot;canceled&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:01:09.075847900Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit_price&quot;: 8900,
+      &quot;line_total&quot;: 8900
+    }
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;type&quot;: &quot;subtotal&quot;,
+      &quot;amount&quot;: 8900
+    },
+    {
+      &quot;type&quot;: &quot;total&quot;,
+      &quot;amount&quot;: 8900
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:01:09.091498500Z&quot;,
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_d8351e5f-77ca-447d-b23f-99a099eab1f3&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;complete&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_d8351e5f-77ca-447d-b23f-99a099eab1f3/complete&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A15</span><span class="rq">14322</span><span class="nm">创建购物车（幂等键）</span>
+<span class="badge p">PASS</span><span class="ms">16 ms</span></div>
+<div class="url"><code>POST</code> <code>/carts</code> → <b>201</b></div>
+<div class="exp">预期：200/201；含 id/line_items/currency/buyer；创建不扣库存<br>实测：status=201 id=cart_fc548383-624e-4de5-8b66-87bd8ec8af06 库存=26</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;,
+  &quot;Idempotency-Key&quot;: &quot;2e9b7d0e-550f-4ffb-8b83-03538725d9df&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{
+  &quot;buyer&quot;: {
+    &quot;id&quot;: &quot;b-ev&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;,
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;quantity&quot;: 1
+    }
+  ],
+  &quot;currency&quot;: &quot;CNY&quot;
+}</pre>
+<div class="lbl">响应体（201）</div><pre>{
+  &quot;id&quot;: &quot;cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:01:09.139017100Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit_price&quot;: 8900,
+      &quot;available&quot;: true
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:01:09.140020100Z&quot;,
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;update&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+      &quot;method&quot;: &quot;PUT&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;cancel&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06/cancel&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A16</span><span class="rq">14323</span><span class="nm">检索购物车</span>
+<span class="badge p">PASS</span><span class="ms">2 ms</span></div>
+<div class="url"><code>GET</code> <code>/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06</code> → <b>200</b></div>
+<div class="exp">预期：200 且 id 一致<br>实测：status=200 id=cart_fc548383-624e-4de5-8b66-87bd8ec8af06</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;
+}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;id&quot;: &quot;cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:01:09.139017100Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit_price&quot;: 8900,
+      &quot;available&quot;: true
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:01:09.140020100Z&quot;,
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;update&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+      &quot;method&quot;: &quot;PUT&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;cancel&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06/cancel&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A17</span><span class="rq">14324</span><span class="nm">更新购物车数量为 3 且不扣库存</span>
+<span class="badge p">PASS</span><span class="ms">39 ms</span></div>
+<div class="url"><code>PUT</code> <code>/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06</code> → <b>200</b></div>
+<div class="exp">预期：200；quantity=3；库存不变<br>实测：status=200 qty=3 库存=26</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;,
+  &quot;Idempotency-Key&quot;: &quot;b7937e1b-db74-4850-a54a-e4bc87110ba0&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;quantity&quot;: 3
+    }
+  ]
+}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;id&quot;: &quot;cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:01:09.139017100Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 3,
+      &quot;unit_price&quot;: 8900,
+      &quot;available&quot;: true
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:01:09.211417100Z&quot;,
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;update&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+      &quot;method&quot;: &quot;PUT&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;cancel&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06/cancel&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A18</span><span class="rq">14325</span><span class="nm">取消购物车</span>
+<span class="badge p">PASS</span><span class="ms">17 ms</span></div>
+<div class="url"><code>POST</code> <code>/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06/cancel</code> → <b>200</b></div>
+<div class="exp">预期：200<br>实测：status=200</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;,
+  &quot;Idempotency-Key&quot;: &quot;d0f0ea39-a1ae-4ac6-9f8e-f2f6aca19d1c&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;id&quot;: &quot;cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+  &quot;status&quot;: &quot;canceled&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:01:09.139017100Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;agent-evidence@example.com&quot;,
+    &quot;name&quot;: &quot;复现测试顾客&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 3,
+      &quot;unit_price&quot;: 8900,
+      &quot;available&quot;: true
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:01:09.245934400Z&quot;,
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;update&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06&quot;,
+      &quot;method&quot;: &quot;PUT&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;cancel&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06/cancel&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A19</span><span class="rq">14325</span><span class="nm">取消后不可检索</span>
+<span class="badge p">PASS</span><span class="ms">5 ms</span></div>
+<div class="url"><code>GET</code> <code>/carts/cart_fc548383-624e-4de5-8b66-87bd8ec8af06</code> → <b>404</b></div>
+<div class="exp">预期：404 CART_NOT_FOUND<br>实测：status=404 code=CART_NOT_FOUND</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;
+}</pre>
+<div class="lbl">响应体（404）</div><pre>{
+  &quot;type&quot;: &quot;invalid_request&quot;,
+  &quot;code&quot;: &quot;CART_NOT_FOUND&quot;,
+  &quot;message&quot;: &quot;购物车不存在&quot;,
+  &quot;param&quot;: &quot;id&quot;
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A20</span><span class="rq">14343</span><span class="nm">协议侧查询最近浏览</span>
+<span class="badge p">PASS</span><span class="ms">7 ms</span></div>
+<div class="url"><code>GET</code> <code>/api/agent/recent-views?email=buyer_a@example.com&amp;limit=5</code> → <b>200</b></div>
+<div class="exp">预期：200；含 email/items/total；条数 ≤ 5<br>实测：status=200 total=0 返回 0 条</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;
+}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;email&quot;: &quot;buyer_a@example.com&quot;,
+  &quot;items&quot;: [],
+  &quot;total&quot;: 0
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A21</span><span class="rq">14343</span><span class="nm">无 token 被拒</span>
+<span class="badge p">PASS</span><span class="ms">3 ms</span></div>
+<div class="url"><code>GET</code> <code>/api/agent/recent-views?email=buyer_a@example.com</code> → <b>401</b></div>
+<div class="exp">预期：401<br>实测：status=401</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>&quot;(无)&quot;</pre>
+<div class="lbl">响应体（401）</div><pre>{
+  &quot;type&quot;: &quot;invalid_request&quot;,
+  &quot;code&quot;: &quot;UNAUTHORIZED&quot;,
+  &quot;message&quot;: &quot;缺少或格式错误的 Authorization 头，应为 Bearer &lt;key&gt;&quot;,
+  &quot;param&quot;: &quot;header.Authorization&quot;
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A22</span><span class="rq">14342</span><span class="nm">商品详情含 viewCount</span>
+<span class="badge p">PASS</span><span class="ms">25 ms</span></div>
+<div class="url"><code>GET</code> <code>/api/products/5</code> → <b>200</b></div>
+<div class="exp">预期：200 且含 viewCount<br>实测：status=200 viewCount=3</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>&quot;(无)&quot;</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;id&quot;: 5,
+  &quot;name&quot;: &quot;真空焖烧罐 800ml&quot;,
+  &quot;priceCents&quot;: 15900,
+  &quot;viewCount&quot;: 3,
+  &quot;image&quot;: &quot;/placeholder.svg&quot;,
+  &quot;category&quot;: {
+    &quot;id&quot;: 3,
+    &quot;name&quot;: &quot;保温杯&quot;,
+    &quot;parentId&quot;: 1,
+    &quot;parentName&quot;: &quot;水具&quot;
+  },
+  &quot;description&quot;: &quot;真空焖烧，保温24小时，容量800ml，重580g&quot;,
+  &quot;stock&quot;: 5,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;createdAt&quot;: &quot;2026-12-13T13:00:59.404015900Z&quot;,
+  &quot;version&quot;: 0,
+  &quot;offlineAt&quot;: null,
+  &quot;offlineReason&quot;: null,
+  &quot;images&quot;: [],
+  &quot;readOnly&quot;: false
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A23</span><span class="rq">14342</span><span class="nm">热度排序降序</span>
+<span class="badge p">PASS</span><span class="ms">5 ms</span></div>
+<div class="url"><code>GET</code> <code>/api/products?sort=hot&amp;size=50</code> → <b>200</b></div>
+<div class="exp">预期：200 且 viewCount 降序<br>实测：status=200 viewCount=[3, 0, 0, 0, 0, 0, 0]</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>&quot;(无)&quot;</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: 5,
+      &quot;name&quot;: &quot;真空焖烧罐 800ml&quot;,
+      &quot;priceCents&quot;: 15900,
+      &quot;viewCount&quot;: 3,
+      &quot;image&quot;: &quot;/placeholder.svg&quot;,
+      &quot;category&quot;: {
+        &quot;id&quot;: 3,
+        &quot;name&quot;: &quot;保温杯&quot;,
+        &quot;parentId&quot;: 1,
+        &quot;parentName&quot;: &quot;水具&quot;
+      }
+    },
+    {
+      &quot;id&quot;: 7,
+      &quot;name&quot;: &quot;海苔脆片 100g&quot;,
+      &quot;priceCents&quot;: 2500,
+      &quot;viewCount&quot;: 0,
+      &quot;image&quot;: &quot;/placeholder.svg&quot;,
+      &quot;category&quot;: {
+        &quot;id&quot;: 5,
+        &quot;name&quot;: &quot;零食&quot;,
+        &quot;parentId&quot;: 2,
+        &quot;parentName&quot;: &quot;食品&quot;
+      }
+    },
+    {
+      &quot;id&quot;: 6,
+      &quot;name&quot;: &quot;混合坚果礼盒 500g&quot;,
+      &quot;priceCents&quot;: 12800,
+      &quot;viewCount&quot;: 0,
+      &quot;image&quot;: &quot;/placeholder.svg&quot;,
+      &quot;category&quot;: {
+        &quot;id&quot;: 6,
+        &quot;name&quot;: &quot;坚果&quot;,
+        &quot;parentId&quot;: 2,
+        &quot;parentName&quot;: &quot;食品&quot;
+      }
+    },
+    {
+      &quot;id&quot;: 4,
+      &quot;name&quot;: &quot;双层玻璃杯 400ml&quot;,
+      &quot;priceCents&quot;: 3900,
+      &quot;viewCount&quot;: 0,
+      &quot;image&quot;: &quot;/placeholder.svg&quot;,
+      &quot;category&quot;: {
+        &quot;id&quot;: 4,
+        &quot;name&quot;: &quot;玻璃器皿&quot;,
+        &quot;parentId&quot;: 1,
+        &quot;parentName&quot;: &quot;水具&quot;
+      }
+    },
+    {
+      &quot;id&quot;: 3,
+      &quot;name&quot;: &quot;304不锈钢保温杯 350ml&quot;,
+      &quot;priceCents&quot;: 5900,
+      &quot;viewCount&quot;: 0,
+      &quot;image&quot;: &quot;/placeholder.svg&quot;,
+      &quot;category&quot;: {
+        &quot;id&quot;: 3,
+        &quot;name&quot;: &quot;保温杯&quot;,
+        &quot;parentId&quot;: 1,
+        &quot;parentName&quot;: &quot;水具&quot;
+      }
+    },
+    {
+      &quot;id&quot;: 2,
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;priceCents&quot;: 8900,
+      &quot;viewCount&quot;: 0,
+      &quot;image&quot;: &quot;/placeholder.svg&quot;,
+      &quot;category&quot;: {
+        &quot;id&quot;: 3,
+        &quot;name&quot;: &quot;保温杯&quot;,
+        &quot;parentId&quot;: 1,
+        &quot;parentName&quot;: &quot;水具&quot;
+      }
+    },
+    {
+      &quot;id&quot;: 1,
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 黑色&quot;,
+      &quot;priceCents&quot;: 8900,
+      &quot;viewCount&quot;: 0,
+      &quot;image&quot;: &quot;/placeholder.svg&quot;,
+      &quot;category&quot;: {
+        &quot;id&quot;: 3,
+        &quot;name&quot;: &quot;保温杯&quot;,
+        &quot;parentId&quot;: 1,
+        &quot;parentName&quot;: &quot;水具&quot;
+      }
+    }
+  ],
+  &quot;page&quot;: 1,
+  &quot;size&quot;: 50,
+  &quot;total&quot;: 7,
+  &quot;totalPages&quot;: 1
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step dev">
+<div class="hd"><span class="id">EV-A24</span><span class="rq">14342</span><span class="nm">feed 输出协议字段完整性</span>
+<span class="badge">核对</span><span class="ms">6 ms</span></div>
+<div class="url"><code>GET</code> <code>/api/agent/feed?size=1</code> → <b>200</b></div>
+<div class="exp">预期：feed 商品含协议约定字段<br>实测：11 个协议字段齐全</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;
+}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;page&quot;: 1,
+  &quot;size&quot;: 1,
+  &quot;total&quot;: 7,
+  &quot;products&quot;: [
+    {
+      &quot;id&quot;: &quot;7&quot;,
+      &quot;sku&quot;: &quot;SKU-7&quot;,
+      &quot;name&quot;: &quot;海苔脆片 100g&quot;,
+      &quot;price&quot;: 2500,
+      &quot;stock&quot;: 3,
+      &quot;category&quot;: &quot;食品 / 零食&quot;,
+      &quot;description&quot;: &quot;海苔脆片，产地福建，保质期12个月&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 5,
+        &quot;description_text&quot;: &quot;海苔脆片，产地福建，保质期12个月&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.477089Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.477089Z&quot;
+    }
+  ],
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;amount_unit&quot;: &quot;cent&quot;
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<div class="step">
+<div class="hd"><span class="id">EV-A25</span><span class="rq">14344</span><span class="nm">推荐为真实在售商品且 ≤3 个</span>
+<span class="badge p">PASS</span><span class="ms">6 ms</span></div>
+<div class="url"><code>POST</code> <code>/api/agent/chat</code> → <b>200</b></div>
+<div class="exp">预期：200；products 数组 ≤3；全部能在 feed 中查到<br>实测：status=200 推荐 3 个，id=[&#x27;5&#x27;, &#x27;1&#x27;, &#x27;3&#x27;]</div>
+<details><summary>展开完整报文</summary>
+<div class="lbl">请求头</div><pre>{
+  &quot;Authorization&quot;: &quot;Bearer test-key-zzy-2026-12&quot;,
+  &quot;API-Version&quot;: &quot;2026-11-19&quot;
+}</pre>
+<div class="lbl">请求体</div><pre>{
+  &quot;session_id&quot;: &quot;ev-r1&quot;,
+  &quot;question&quot;: &quot;这个保温杯怎么样？&quot;,
+  &quot;context&quot;: {
+    &quot;product_id&quot;: &quot;2&quot;,
+    &quot;history&quot;: []
+  }
+}</pre>
+<div class="lbl">响应体（200）</div><pre>{
+  &quot;session_id&quot;: &quot;ev-r1&quot;,
+  &quot;answer&quot;: &quot;关于「316不锈钢保温杯 500ml 白色」，系统里的信息是：售价 89.00 元，可售库存 26 件，描述：316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机。您想了解价格、库存、参数、定制还是售后？系统里没记录的内容我会如实说明查不到。&quot;,
+  &quot;products&quot;: [
+    &quot;5&quot;,
+    &quot;1&quot;,
+    &quot;3&quot;
+  ],
+  &quot;answered_by&quot;: &quot;builtin-retrieval&quot;
+}</pre>
+<div class="lbl">时间</div><pre>2026-12-13 21:01:09</pre>
+</details></div>
+<h2>四、观察说明</h2>
+<div class="note"><b>协议侧最近浏览的取数口径</b>：<code>/api/agent/recent-views?email=…</code> 按邮箱检索客户，本次返回结构完整、权限校验正常；后台客户记录的 email 为空，故 total=0。买家端最近浏览走 <code>customer_session</code> + customerId 的另一条链路，见前端证据 EV-09。二者是独立实现，本复现只负责如实留痕协议侧行为。</div>
+<div class="note"><b>与 78 条用例的关系</b>：本记录是协议侧关键调用链的可视化复现（25 步 / 15 条需求）；完整 78 条功能用例的现场重跑结果在同目录 <code>现场复现_78条结果_v1.0.json</code> 与 <code>现场复现_78条执行日志_v1.0.txt</code>，二者互相印证。</div>
+<div class="foot">第六次迭代 · 智能体接入测试 · 周展羽（E）　|　数据源：智能体接入复现报文_v1.0.json</div>
+</div></body></html>

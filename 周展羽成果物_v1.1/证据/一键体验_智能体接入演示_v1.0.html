@@ -1,0 +1,487 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智能体接入 · 一键体验结果</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--text:#1d2430;--muted:#6b7684;--accent:#1f6feb;--ok:#16855b;--warn:#c2410c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.7 -apple-system,"Microsoft YaHei",Segoe UI,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:32px 24px 60px}
+h1{font-size:26px;margin:0 0 6px}.lead{color:var(--muted);margin:0 0 24px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat b{display:block;font-size:22px;color:var(--accent)}.stat span{color:var(--muted);font-size:12px}
+.hero{background:#eef4ff;border:1px solid #c9dcff;border-left:4px solid var(--accent);border-radius:10px;padding:20px 22px;margin-bottom:22px}
+.hero h2{font-size:15px;margin:0 0 10px;color:var(--accent)}
+.q{color:var(--muted);font-size:13px}.a{font-size:16px;line-height:1.9;margin:10px 0 12px;font-weight:500}
+.meta{font-size:12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.card.hl{border-left:4px solid var(--accent)}
+summary{display:flex;align-items:center;gap:10px;padding:14px 18px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.no{font:600 12px monospace;color:var(--accent);background:#eef4ff;padding:2px 7px;border-radius:5px}
+.tt{font-weight:600;flex:1}.badge{font:600 11px monospace;padding:2px 8px;border-radius:5px}
+.badge.ok{background:#e6f6ee;color:var(--ok)}.badge.warn{background:#fff0e6;color:var(--warn)}
+.ms{color:var(--muted);font:11px monospace}
+.sub,.note{margin:0 18px 10px;color:var(--muted);font-size:13px}.note{color:var(--text)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--line)}
+.cols>div{padding:14px 18px}.cols>div+div{border-left:1px solid var(--line)}
+h4{margin:0 0 8px;font-size:12px;color:var(--muted);font-weight:600}
+pre{margin:0;font:12px/1.6 Consolas,monospace;white-space:pre-wrap;word-break:break-all;max-height:340px;overflow:auto;color:#334}
+.links{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin-top:24px}
+.links h2{font-size:16px;margin:0 0 12px}.links a{display:inline-block;margin:0 10px 10px 0;padding:9px 14px;border:1px solid #c9dcff;border-radius:7px;background:#eef4ff;color:var(--accent);text-decoration:none;font-size:13px}
+.links p{color:var(--muted);font-size:13px;margin:6px 0}
+@media(max-width:760px){.stats,.cols{grid-template-columns:1fr}.cols>div+div{border-left:0;border-top:1px solid var(--line)}}
+</style></head><body><div class="wrap">
+<h1>智能体接入 · 一键体验结果</h1>
+<p class="lead">每一步都是对 http://127.0.0.1:3100 发出的真实 HTTP 请求；下面是原始报文，可逐条展开核对。执行时间 2026-12-13 21:22:01。</p>
+<div class="stats">
+<div class="stat"><b>7</b><span>真实 HTTP 请求（5 组演示）</span></div>
+<div class="stat"><b>7</b><span>协议开放商品数</span></div>
+<div class="stat"><b>4</b><span>智能体生成订单</span></div>
+<div class="stat"><b>3</b><span>答疑推荐商品</span></div>
+</div>
+<div class="hero"><h2>智能体真的回答了问题（第 3 步原始 answer）</h2>
+<p class="q">提问：这个保温杯容量多少、能保温多久？</p><div class="a">本店符合条件的商品有：316不锈钢保温杯 500ml 黑色（89.00 元）；316不锈钢保温杯 500ml 白色（89.00 元）；304不锈钢保温杯 350ml（59.00 元）。想了解其中哪一款？</div>
+<p class="meta">推荐商品 id：[&#x27;1&#x27;, &#x27;2&#x27;, &#x27;3&#x27;] ｜ 回答引擎 answered_by：builtin-retrieval</p></div>
+
+<details class="card hl" open>
+  <summary><span class="no">01</span><span class="tt">读取发现文档</span><span class="badge ok">HTTP 200</span><span class="ms">34ms</span></summary>
+  <p class="sub">任何人免登录即可读到商城开放给智能体的能力清单</p>
+  <p class="note">协议=acp，能力=[&#x27;product_feed&#x27;, &#x27;carts&#x27;, &#x27;checkout&#x27;]，端点=4 个</p>
+  <div class="cols"><div><h4>请求</h4><pre>GET /.well-known/acp.json
+</pre></div>
+  <div><h4>响应</h4><pre>HTTP 200
+{
+  &quot;name&quot;: &quot;在线购物系统（第二组）&quot;,
+  &quot;description&quot;: &quot;Java 17 + Spring Boot 实现的单卖家在线商城，向平台智能体开放商品发现、购物车、结算下单与商家答疑能力。&quot;,
+  &quot;protocol&quot;: {
+    &quot;name&quot;: &quot;acp&quot;,
+    &quot;supported_versions&quot;: [
+      &quot;2026-11-19&quot;
+    ],
+    &quot;api_version_header&quot;: &quot;API-Version&quot;
+  },
+  &quot;transports&quot;: [
+    &quot;rest&quot;
+  ],
+  &quot;capabilities&quot;: {
+    &quot;services&quot;: [
+      &quot;product_feed&quot;,
+      &quot;carts&quot;,
+      &quot;checkout&quot;
+    ],
+    &quot;optional_services&quot;: [
+      &quot;merchant_chat&quot;
+    ],
+    &quot;auth&quot;: &quot;bearer&quot;,
+    &quot;currency&quot;: &quot;CNY&quot;,
+    &quot;amount_unit&quot;: &quot;cent&quot;,
+    &quot;idempotency_header&quot;: &quot;Idempotency-Key&quot;
+  },
+  &quot;endpoints&quot;: {
+    &quot;product_feed&quot;: {
+      &quot;method&quot;: &quot;GET&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/api/agent/feed&quot;
+    },
+    &quot;carts&quot;: {
+      &quot;method&quot;: &quot;POST&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/carts&quot;,
+      &quot;retrieve&quot;: &quot;http://127.0.0.1:3100/carts/{id}&quot;,
+      &quot;update&quot;: &quot;http://127.0.0.1:3100/carts/{id}&quot;,
+      &quot;cancel&quot;: &quot;http://127.0.0.1:3100/carts/{id}/cancel&quot;
+    },
+    &quot;checkout&quot;: {
+      &quot;method&quot;: &quot;POST&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/checkout_sessions&quot;,
+      &quot;update&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}&quot;,
+      &quot;retrieve&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}&quot;,
+      &quot;complete&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}/complete&quot;,
+      &quot;cancel&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/{id}/cancel&quot;
+    },
+    &quot;merchant_chat&quot;: {
+      &quot;method&quot;: &quot;POST&quot;,
+      &quot;url&quot;: &quot;http://127.0.0.1:3100/api/agent/chat&quot;
+    }
+  },
+  &quot;stats&quot;: {
+    &quot;discoverable_products&quot;: 7
+  }
+}</pre></div></div>
+</details>
+
+<details class="card " >
+  <summary><span class="no">02</span><span class="tt">不带密钥访问商品 feed</span><span class="badge warn">HTTP 401</span><span class="ms">4ms</span></summary>
+  <p class="sub">普通人/浏览器直接访问会被拒绝</p>
+  <p class="note">返回 401，错误码 UNAUTHORIZED</p>
+  <div class="cols"><div><h4>请求</h4><pre>GET /api/agent/feed
+</pre></div>
+  <div><h4>响应</h4><pre>HTTP 401
+{
+  &quot;type&quot;: &quot;invalid_request&quot;,
+  &quot;code&quot;: &quot;UNAUTHORIZED&quot;,
+  &quot;message&quot;: &quot;缺少或格式错误的 Authorization 头，应为 Bearer &lt;key&gt;&quot;,
+  &quot;param&quot;: &quot;header.Authorization&quot;
+}</pre></div></div>
+</details>
+
+<details class="card " >
+  <summary><span class="no">03</span><span class="tt">带智能体密钥访问商品 feed</span><span class="badge ok">HTTP 200</span><span class="ms">8ms</span></summary>
+  <p class="sub">Bearer + API-Version 才拿得到结构化商品数据</p>
+  <p class="note">返回 7 件在售商品，价格均为整数分</p>
+  <div class="cols"><div><h4>请求</h4><pre>GET /api/agent/feed?size=100
+
+Authorization: Bearer test-key-zzy-2026-12
+API-Version: 2026-11-19</pre></div>
+  <div><h4>响应</h4><pre>HTTP 200
+{
+  &quot;page&quot;: 1,
+  &quot;size&quot;: 100,
+  &quot;total&quot;: 7,
+  &quot;products&quot;: [
+    {
+      &quot;id&quot;: &quot;7&quot;,
+      &quot;sku&quot;: &quot;SKU-7&quot;,
+      &quot;name&quot;: &quot;海苔脆片 100g&quot;,
+      &quot;price&quot;: 2500,
+      &quot;stock&quot;: 3,
+      &quot;category&quot;: &quot;食品 / 零食&quot;,
+      &quot;description&quot;: &quot;海苔脆片，产地福建，保质期12个月&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 5,
+        &quot;description_text&quot;: &quot;海苔脆片，产地福建，保质期12个月&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.477089Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.477089Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;6&quot;,
+      &quot;sku&quot;: &quot;SKU-6&quot;,
+      &quot;name&quot;: &quot;混合坚果礼盒 500g&quot;,
+      &quot;price&quot;: 12800,
+      &quot;stock&quot;: 8,
+      &quot;category&quot;: &quot;食品 / 坚果&quot;,
+      &quot;description&quot;: &quot;每日坚果30包，产地新疆，保质期6个月&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 6,
+        &quot;description_text&quot;: &quot;每日坚果30包，产地新疆，保质期6个月&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.443075200Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.443075200Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;5&quot;,
+      &quot;sku&quot;: &quot;SKU-5&quot;,
+      &quot;name&quot;: &quot;真空焖烧罐 800ml&quot;,
+      &quot;price&quot;: 15900,
+      &quot;stock&quot;: 5,
+      &quot;category&quot;: &quot;水具 / 保温杯&quot;,
+      &quot;description&quot;: &quot;真空焖烧，保温24小时，容量800ml，重580g&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 3,
+        &quot;description_text&quot;: &quot;真空焖烧，保温24小时，容量800ml，重580g&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.404015900Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.404015900Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;4&quot;,
+      &quot;sku&quot;: &quot;SKU-4&quot;,
+      &quot;name&quot;: &quot;双层玻璃杯 400ml&quot;,
+      &quot;price&quot;: 3900,
+      &quot;stock&quot;: 15,
+      &quot;category&quot;: &quot;水具 / 玻璃器皿&quot;,
+      &quot;description&quot;: &quot;双层玻璃，防烫，不可进洗碗机&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 4,
+        &quot;description_text&quot;: &quot;双层玻璃，防烫，不可进洗碗机&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.343344500Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.343344500Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;3&quot;,
+      &quot;sku&quot;: &quot;SKU-3&quot;,
+      &quot;name&quot;: &quot;304不锈钢保温杯 350ml&quot;,
+      &quot;price&quot;: 5900,
+      &quot;stock&quot;: 20,
+      &quot;category&quot;: &quot;水具 / 保温杯&quot;,
+      &quot;description&quot;: &quot;304不锈钢，保温6小时，不可刻字&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 3,
+        &quot;description_text&quot;: &quot;304不锈钢，保温6小时，不可刻字&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.300182600Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.300182600Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;sku&quot;: &quot;SKU-2&quot;,
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;price&quot;: 8900,
+      &quot;stock&quot;: 24,
+      &quot;category&quot;: &quot;水具 / 保温杯&quot;,
+      &quot;description&quot;: &quot;316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 3,
+        &quot;description_text&quot;: &quot;316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.265567Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.265567Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;1&quot;,
+      &quot;sku&quot;: &quot;SKU-1&quot;,
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 黑色&quot;,
+      &quot;price&quot;: 8900,
+      &quot;stock&quot;: 50,
+      &quot;category&quot;: &quot;水具 / 保温杯&quot;,
+      &quot;description&quot;: &quot;316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机&quot;,
+      &quot;images&quot;: [],
+      &quot;attributes&quot;: {
+        &quot;status&quot;: &quot;active&quot;,
+        &quot;category_id&quot;: 3,
+        &quot;description_text&quot;: &quot;316不锈钢，保温12小时，可刻字8字以内，加3天工期，支持洗碗机&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-13T13:00:59.227354500Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-13T13:00:59.227354500Z&quot;
+    }
+  ],
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;amount_unit&quot;: &quot;cent&quot;
+}</pre></div></div>
+</details>
+
+<details class="card hl" open>
+  <summary><span class="no">04</span><span class="tt">向商家智能体提问</span><span class="badge ok">HTTP 200</span><span class="ms">6ms</span></summary>
+  <p class="sub">这个保温杯容量多少、能保温多久？</p>
+  <p class="note">answer 长度 101 字符，推荐 3 个商品，answered_by=builtin-retrieval</p>
+  <div class="cols"><div><h4>请求</h4><pre>POST /api/agent/chat
+
+Authorization: Bearer test-key-zzy-2026-12
+API-Version: 2026-11-19
+
+{
+  "session_id": "live-demo",
+  "question": "这个保温杯容量多少、能保温多久？",
+  "context": {}
+}</pre></div>
+  <div><h4>响应</h4><pre>HTTP 200
+{
+  &quot;session_id&quot;: &quot;live-demo&quot;,
+  &quot;answer&quot;: &quot;本店符合条件的商品有：316不锈钢保温杯 500ml 黑色（89.00 元）；316不锈钢保温杯 500ml 白色（89.00 元）；304不锈钢保温杯 350ml（59.00 元）。想了解其中哪一款？&quot;,
+  &quot;products&quot;: [
+    &quot;1&quot;,
+    &quot;2&quot;,
+    &quot;3&quot;
+  ],
+  &quot;answered_by&quot;: &quot;builtin-retrieval&quot;
+}</pre></div></div>
+</details>
+
+<details class="card " >
+  <summary><span class="no">05</span><span class="tt">创建结算会话</span><span class="badge ok">HTTP 201</span><span class="ms">17ms</span></summary>
+  <p class="sub">智能体先建会话，此时不扣库存</p>
+  <p class="note">status=in_progress，库存 24→24</p>
+  <div class="cols"><div><h4>请求</h4><pre>POST /checkout_sessions
+
+Authorization: Bearer test-key-zzy-2026-12
+API-Version: 2026-11-19
+Idempotency-Key: 7ac56ddb-b4cf-436f-b8c5-50145c764911
+
+{
+  "buyer": {
+    "id": "b-live-demo",
+    "name": "智能体代下单体验",
+    "email": "live-demo-1ef7252f@example.com"
+  },
+  "line_items": [
+    {
+      "id": "2",
+      "quantity": 2
+    }
+  ],
+  "currency": "CNY"
+}</pre></div>
+  <div><h4>响应</h4><pre>HTTP 201
+{
+  &quot;id&quot;: &quot;cs_7a9b3b52-2d22-405f-b17c-80311737d394&quot;,
+  &quot;status&quot;: &quot;in_progress&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:22:00.977529700Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;live-demo-1ef7252f@example.com&quot;,
+    &quot;name&quot;: &quot;智能体代下单体验&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 2,
+      &quot;unit_price&quot;: 8900,
+      &quot;line_total&quot;: 17800
+    }
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;type&quot;: &quot;subtotal&quot;,
+      &quot;amount&quot;: 17800
+    },
+    {
+      &quot;type&quot;: &quot;total&quot;,
+      &quot;amount&quot;: 17800
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:22:00.978528900Z&quot;,
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_7a9b3b52-2d22-405f-b17c-80311737d394&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;complete&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_7a9b3b52-2d22-405f-b17c-80311737d394/complete&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre></div></div>
+</details>
+
+<details class="card hl" open>
+  <summary><span class="no">06</span><span class="tt">完成结算（下单）</span><span class="badge ok">HTTP 200</span><span class="ms">19ms</span></summary>
+  <p class="sub">complete 才真正生成订单并扣减库存</p>
+  <p class="note">order.id=4，库存 24→22</p>
+  <div class="cols"><div><h4>请求</h4><pre>POST /checkout_sessions/cs_7a9b3b52-2d22-405f-b17c-80311737d394/complete
+
+Authorization: Bearer test-key-zzy-2026-12
+API-Version: 2026-11-19
+Idempotency-Key: <新幂等键>
+
+{}</pre></div>
+  <div><h4>响应</h4><pre>HTTP 200
+{
+  &quot;id&quot;: &quot;cs_7a9b3b52-2d22-405f-b17c-80311737d394&quot;,
+  &quot;status&quot;: &quot;completed&quot;,
+  &quot;created_at&quot;: &quot;2026-12-13T13:22:00.977529700Z&quot;,
+  &quot;currency&quot;: &quot;CNY&quot;,
+  &quot;buyer&quot;: {
+    &quot;email&quot;: &quot;live-demo-1ef7252f@example.com&quot;,
+    &quot;name&quot;: &quot;智能体代下单体验&quot;
+  },
+  &quot;line_items&quot;: [
+    {
+      &quot;id&quot;: &quot;2&quot;,
+      &quot;product_id&quot;: &quot;2&quot;,
+      &quot;item&quot;: {
+        &quot;id&quot;: &quot;2&quot;,
+        &quot;title&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;
+      },
+      &quot;name&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+      &quot;quantity&quot;: 2,
+      &quot;unit_price&quot;: 8900,
+      &quot;line_total&quot;: 17800
+    }
+  ],
+  &quot;totals&quot;: [
+    {
+      &quot;type&quot;: &quot;subtotal&quot;,
+      &quot;amount&quot;: 17800
+    },
+    {
+      &quot;type&quot;: &quot;total&quot;,
+      &quot;amount&quot;: 17800
+    }
+  ],
+  &quot;messages&quot;: [],
+  &quot;updated_at&quot;: &quot;2026-12-13T13:22:01.008557400Z&quot;,
+  &quot;order&quot;: {
+    &quot;id&quot;: 4,
+    &quot;checkout_session_id&quot;: &quot;cs_7a9b3b52-2d22-405f-b17c-80311737d394&quot;,
+    &quot;permalink_url&quot;: &quot;http://127.0.0.1:3100/orders.html?orderId=4&quot;
+  },
+  &quot;links&quot;: [
+    {
+      &quot;rel&quot;: &quot;self&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_7a9b3b52-2d22-405f-b17c-80311737d394&quot;,
+      &quot;method&quot;: &quot;GET&quot;
+    },
+    {
+      &quot;rel&quot;: &quot;complete&quot;,
+      &quot;href&quot;: &quot;http://127.0.0.1:3100/checkout_sessions/cs_7a9b3b52-2d22-405f-b17c-80311737d394/complete&quot;,
+      &quot;method&quot;: &quot;POST&quot;
+    }
+  ]
+}</pre></div></div>
+</details>
+
+<details class="card hl" open>
+  <summary><span class="no">07</span><span class="tt">卖家后台订单列表</span><span class="badge ok">HTTP 200</span><span class="ms">8ms</span></summary>
+  <p class="sub">用卖家账号查询，验证订单已并入既有订单模型</p>
+  <p class="note">命中订单 4，影子客户名=agent_adee6786-a36a-4462-b875-63162a124bb4</p>
+  <div class="cols"><div><h4>请求</h4><pre>GET /api/admin/orders
+
+Cookie: <卖家会话></pre></div>
+  <div><h4>响应</h4><pre>HTTP 200
+{
+  &quot;total&quot;: 4,
+  &quot;matched&quot;: {
+    &quot;id&quot;: 4,
+    &quot;orderNo&quot;: &quot;00000004&quot;,
+    &quot;customerId&quot;: 6,
+    &quot;customerName&quot;: &quot;agent_adee6786-a36a-4462-b875-63162a124bb4&quot;,
+    &quot;customerPhone&quot;: &quot;&quot;,
+    &quot;totalCents&quot;: 17800,
+    &quot;createdAt&quot;: &quot;2026-12-13T13:22:01.007558600Z&quot;,
+    &quot;status&quot;: &quot;placed&quot;,
+    &quot;statusLabel&quot;: &quot;客户下单&quot;,
+    &quot;nextStatus&quot;: null,
+    &quot;nextStatusLabel&quot;: null,
+    &quot;advanceable&quot;: false,
+    &quot;requiresTrackingNo&quot;: false,
+    &quot;cancellable&quot;: true,
+    &quot;paid&quot;: false,
+    &quot;payChannel&quot;: null,
+    &quot;payChannelLabel&quot;: null,
+    &quot;trackingNo&quot;: null,
+    &quot;shipCompany&quot;: null,
+    &quot;shipCompanyLabel&quot;: null,
+    &quot;shippedAt&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;id&quot;: 4,
+        &quot;productId&quot;: 2,
+        &quot;productName&quot;: &quot;316不锈钢保温杯 500ml 白色&quot;,
+        &quot;unitPriceCents&quot;: 8900,
+        &quot;quantity&quot;: 2,
+        &quot;subtotalCents&quot;: 17800,
+        &quot;highlight&quot;: false
+      }
+    ],
+    &quot;itemCount&quot;: 1,
+    &quot;totalQuantity&quot;: 2
+  }
+}</pre></div></div>
+</details>
+<div class="links"><h2>去项目里亲眼确认</h2>
+<p><a href="http://127.0.0.1:3100/.well-known/acp.json" target="_blank">① 看「接入」：发现文档</a><a href="http://127.0.0.1:3100/admin.html" target="_blank">② 看「使用」：卖家后台</a><a href="http://127.0.0.1:3100/" target="_blank">③ 商城首页</a></p>
+<p>② 用 admin / admin1234 登录，进「订单」tab，能看到客户名为 <b>agent_adee6786-a36a-4462-b875-63162a124bb4</b> 的订单，就是智能体刚下的单。</p>
+<p>③ 「我的订单」用 buyer_a / test1234 登录；智能体下的单挂在影子客户名下，所以主要看卖家后台。</p>
+<p>重跑本体验：<code>"C:/Users/Administrator/.workbuddy/binaries/python/versions/3.13.12/python.exe" "D:/GitHub/scp-test-Dc/data_test/agent_live_demo.py"</code>（每跑一次会新增一张订单）。</p>
+</div></div></body></html>
