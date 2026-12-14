@@ -6,6 +6,7 @@ async function api(url) { const response = await fetch(url); const body = await 
 let requestId = 0;
 async function render() {
   const sequence = ++requestId;
+  loadRecentViews();
   const params = new URLSearchParams(location.search);
   $('.intro').hidden = params.has('product');
   $('#message').textContent = '';
@@ -133,3 +134,33 @@ if($('#sort'))$('#sort').onchange=()=>$('#search-form').requestSubmit();
 $('#reset').onclick=()=>{navigate(new URLSearchParams());};
 window.onpopstate=render;
 api('/api/categories').then(tree=>{ $('#category').innerHTML='<option value="">全部类别</option>'+tree.map(parent=>`<optgroup label="${escapeHtml(parent.name)}">${parent.children.map(child=>`<option value="${child.id}">${escapeHtml(child.name)}</option>`).join('')}</optgroup>`).join('');render(); }).catch(error=>{$('#message').textContent=error.message;render();});
+
+// ============ FR-X-02 最近浏览（复用 /api/customer/me，不新增接口） ============
+async function loadRecentViews() {
+  const section = $('#recent-views');
+  if (!section) return;
+  let me;
+  try {
+    const response = await fetch('/api/customer/me');
+    if (!response.ok) { section.hidden = true; return; }   // 游客不显示（验收 5）
+    me = await response.json();
+  } catch (error) { section.hidden = true; return; }
+  const items = Array.isArray(me.recentViews) ? me.recentViews : [];
+  if (!items.length) { section.hidden = true; return; }
+  $('#recent-list').innerHTML = items.map(item => {
+    const image = (item.images && item.images.length) ? item.images[0] : '/placeholder.svg';
+    const body = `<img src="${escapeHtml(image)}" alt="${escapeHtml(item.name)}" loading="lazy">`
+      + `<div class="recent-body"><h3>${escapeHtml(item.name)}</h3><span class="money">${money(item.price)}</span></div>`;
+    // 已下架/售罄保留展示但置灰、点击无响应（验收 4）
+    return item.available === false
+      ? `<div class="recent-item off" aria-disabled="true" title="已下架或售罄">${body}<span class="off-tag">已下架</span></div>`
+      : `<a class="recent-item" href="?product=${encodeURIComponent(item.id)}">${body}</a>`;
+  }).join('');
+  section.hidden = false;
+  document.querySelectorAll('#recent-list .recent-item:not(.off)').forEach(link => link.onclick = event => {
+    event.preventDefault();
+    const next = new URLSearchParams(location.search);
+    next.set('product', new URL(link.href).searchParams.get('product'));
+    navigate(next);
+  });
+}

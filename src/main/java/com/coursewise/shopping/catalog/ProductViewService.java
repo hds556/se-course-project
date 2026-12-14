@@ -63,6 +63,9 @@ public class ProductViewService {
                     .findByCustomerIdAndProductId(customerId, productId)
                     .orElse(null);
             if (existing != null && !isWindowExpired(existing.getLastViewedAt(), now)) {
+                // FR-X-02 验收 2：重复浏览仍要把记录移到最前，浏览量 24h 内仍只加一次
+                existing.setLastViewedAt(now.toString());
+                dedupRepo.saveAndFlush(existing);
                 return false;
             }
             ProductViewDedupEntity record = existing == null ? new ProductViewDedupEntity() : existing;

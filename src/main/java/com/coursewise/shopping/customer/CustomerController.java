@@ -1,5 +1,6 @@
 package com.coursewise.shopping.customer;
 
+import com.coursewise.shopping.agent.RecentViewsService;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -18,9 +19,11 @@ import java.util.Map;
 @RestController
 public class CustomerController {
     private final CustomerService customers;
+    private final RecentViewsService recentViews;
 
-    public CustomerController(CustomerService customers) {
+    public CustomerController(CustomerService customers, RecentViewsService recentViews) {
         this.customers = customers;
+        this.recentViews = recentViews;
     }
 
     /** FR-C-04 注册：注册成功不自动登录（T-12），需前往登录页手动登录。 */
@@ -42,7 +45,11 @@ public class CustomerController {
     /** 当前登录客户信息（未登录返回 401，由前端跳转登录页）。 */
     @GetMapping("/api/customer/me")
     public ObjectNode me(@CookieValue(name = "customer_session", required = false) String session) {
-        return customers.me(session);
+        ObjectNode view = customers.me(session);
+        // FR-X-02 买家端「最近浏览」：复用既有 me 端点，不新增接口（AC-X-06）
+        customers.resolveCustomerId(session).ifPresent(id ->
+                view.set("recentViews", recentViews.recentForCustomer(id)));
+        return view;
     }
 
     /** FR-C-05 退出登录（T-12 提供退出登录）。 */

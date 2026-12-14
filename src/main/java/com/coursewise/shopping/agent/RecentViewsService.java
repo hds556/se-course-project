@@ -31,6 +31,8 @@ public class RecentViewsService {
     /** 协议默认与上限，避免单条响应无限膨胀（与 feed 的分页上限口径一致）。 */
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 100;
+    /** 买家端「最近浏览」固定展示条数（FR-X-02 规则 2 / AC-X-03）。 */
+    private static final int BUYER_LIMIT = 20;
 
     private final ProductViewDedupRepository dedup;
     private final CustomerRepository customers;
@@ -81,5 +83,28 @@ public class RecentViewsService {
         }
         result.put("total", items.size());
         return result;
+    }
+
+    /**
+     * 买家端「最近浏览」（FR-X-02）：由 customer_session 解析出的客户 ID 取最近 20 条。
+     *
+     * <p>与协议侧 {@link #recent(String, Integer)} 共用同一张去重表和同一套商品视图（BR-78），
+     * 区别只在身份与展示口径：身份用登录态而非 email；固定 20 条；下架/售罄商品保留并标记
+     * {@code available=false} 供前端置灰，不再过滤。协议侧行为不受影响。
+     */
+    public ArrayNode recentForCustomer(long customerId) {
+        ArrayNode items = mapper.createArrayNode();
+        List<ProductViewDedupEntity> rows = dedup.findByCustomerIdOrderByLastViewedAtDesc(
+                customerId, PageRequest.of(0, BUYER_LIMIT));
+        for (ProductViewDedupEntity row : rows) {
+            ProductEntity product = products.findById(row.getProductId()).orElse(null);
+            if (product == null) continue;
+            ObjectNode view = feed.view(product);
+            boolean available = product.isBuyable() && product.getStock() != null && product.getStock() > 0;
+            view.put("available", available);
+            view.put("last_viewed_at", row.getLastViewedAt());
+            items.add(view);
+        }
+        return items;
     }
 }
