@@ -97,6 +97,10 @@ public class CheckoutService {
                         "该会话已生成订单", "id", view);
             }
             requireInProgress(state, base);
+            // H1：complete 时买家手机号为必填项（买家身份锚点）；缺失/空白 → 400 INVALID_PARAMS，param=$.buyer.phone
+            String completePhone = state.path("buyer").path("phone").asText("").trim();
+            if (completePhone.isEmpty())
+                throw bad("$.buyer.phone", "买家手机号为必填项");
             ArrayNode lines = (ArrayNode) state.get("line_items");
             // 全部校验通过才开始扣减；条件更新失败也会回滚前面已扣的明细。
             for (int i = 0; i < lines.size(); i++) {
@@ -143,64 +147,87 @@ public class CheckoutService {
     }
 
     private CustomerEntity buyerCustomer(JsonNode buyer) {
-        String email = buyer.path("email").asText();
+        String email = buyer.path("email").asText("").trim();
+        if (email.isEmpty()) email = null;
         String phone = buyer.path("phone").asText("").trim();
+        String nickname = buyer.path("name").asText("").trim();
         // H2：买家身份以手机号为归属依据（平台要求「按 phone 匹配客户」），
         // 不再按 email 匹配；新建兜底客户时把 phone 写入，而不是留空。
         // 兜底：历史上按 email 建过客户（phone 为空）的，按手机号查不到时再按 email 认领，
         // 把 phone 补上，避免同一买家因为老数据分叉成两个账户 / 撞 email 唯一约束。
-        return customers.findByPhone(phone).or(() -> customers.findByEmail(email).map(existing -> {
-            existing.setPhone(phone);
-            return customers.saveAndFlush(existing);
-        })).orElseGet(() -> {
-            CustomerEntity customer = new CustomerEntity();
-            customer.setUsername("agent_" + UUID.randomUUID());
-            customer.setNickname(buyer.path("name").asText(email.substring(0, email.indexOf('@'))));
-            customer.setEmail(email);
-            customer.setPasswordHash("");
-            customer.setPhone(phone);
-            customer.setPendingClaim(true);
-            customer.setRegisteredAt(now());
-            return customers.saveAndFlush(customer);
-        });
+        final String lookupEmail = email;
+        final String fallbackName = nickname.isEmpty()
+                ? (lookupEmail != null && lookupEmail.contains("@")
+                        ? lookupEmail.substring(0, lookupEmail.indexOf('@')) : "顾客")
+                : nickname;
+        return customers.findByPhone(phone)
+                .or(() -> lookupEmail == null ? Optional.empty() : customers.findByEmail(lookupEmail).map(existing -> {
+                    existing.setPhone(phone);
+                    return customers.saveAndFlush(existing);
+                }))
+                .orElseGet(() -> {
+                    CustomerEntity customer = new CustomerEntity();
+                    customer.setUsername("agent_" + UUID.randomUUID());
+                    customer.setNickname(fallbackName);
+                    customer.setEmail(lookupEmail);
+                    customer.setPasswordHash("");
+                    customer.setPhone(phone);
+                    customer.setPendingClaim(true);
+                    customer.setRegisteredAt(now());
+                    return customers.saveAndFlush(customer);
+                });
     }
 
     /** update 的 line_items 为完整替换数组；省略则保留，买家字段按对象合并。 */
     private void apply(ObjectNode state, JsonNode body, boolean creating) {
         if (creating || body.has("currency")) {
-            if (!body.path("currency").isTextual() || !"CNY".equals(body.path("currency").asText()))
+            // 协议示例固定传 CNY；缺省时同样按 CNY 处理（与 CartService 一致）。
+            String currency = body.path("currency").isTextual() ? body.path("currency").asText().trim() : "CNY";
+            if (body.has("currency") && !"CNY".equals(currency))
                 throw bad("currency", "目前仅支持 CNY");
             state.put("currency", "CNY");
         }
         if (creating || body.has("buyer")) {
             JsonNode input = body.get("buyer");
-            if (input == null || !input.isObject()) throw bad("buyer", "buyer 必须为对象");
-            ObjectNode buyer = creating ? mapper.createObjectNode() : ((ObjectNode) state.get("buyer")).deepCopy();
-            // 只保存订单所需字段，不接收支付凭据等无关敏感数据。
-            for (String field : List.of("email", "name", "first_name", "last_name", "phone")) {
-                if (!input.has(field)) continue;
-                JsonNode value = input.get(field);
-                if (!value.isTextual() || value.asText().length() > (field.equals("email") ? 254 : 128))
-                    throw bad("buyer." + field, "买家字段必须为有效字符串");
-                buyer.put(field, value.asText().trim());
+            // 协议示例允许 create 时暂不传 buyer（buyer 字段可选），后续 update 或 complete 再补。
+            if (input == null) {
+                if (creating) state.putObject("buyer");
+            } else {
+                if (!input.isObject()) throw bad("buyer", "buyer 必须为对象");
+                ObjectNode buyer = creating ? mapper.createObjectNode() : ((ObjectNode) state.get("buyer")).deepCopy();
+                // 只保存订单所需字段，不接收支付凭据等无关敏感数据。
+                for (String field : List.of("id", "email", "name", "first_name", "last_name", "phone")) {
+                    if (!input.has(field)) continue;
+                    JsonNode value = input.get(field);
+                    if (!value.isTextual() || value.asText().length() > (field.equals("email") ? 254 : 128))
+                        throw bad("buyer." + field, "买家字段必须为有效字符串");
+                    buyer.put(field, value.asText().trim());
+                }
+                // 邮箱可选（协议示例 buyer 可只有 id/name）；给了就必须是合法邮箱格式。
+                String rawEmail = buyer.path("email").asText("");
+                if (!rawEmail.isBlank()) {
+                    String email;
+                    try { email = CustomerEmails.normalize(rawEmail); }
+                    catch (IllegalArgumentException e) { throw bad("buyer.email", e.getMessage()); }
+                    buyer.put("email", email);
+                } else {
+                    buyer.remove("email");
+                }
+                // 手机号在 create/update 阶段可选，complete 时必填（H1，见 complete()）。
+                String buyerPhone = buyer.path("phone").asText("").trim();
+                if (buyerPhone.length() > 20)
+                    throw bad("buyer.phone", "买家手机号最多 20 位");
+                if (buyerPhone.isEmpty()) buyer.remove("phone");
+                if (!buyer.hasNonNull("name")) {
+                    String name = (buyer.path("first_name").asText("") + " " + buyer.path("last_name").asText("")).trim();
+                    String email = buyer.path("email").asText("");
+                    buyer.put("name", name.isEmpty()
+                            ? (email.contains("@") ? email.substring(0, email.indexOf('@')) : "顾客")
+                            : name);
+                }
+                if (buyer.path("name").asText().length() > 128) throw bad("buyer.name", "买家昵称不能超过 128 字符");
+                state.set("buyer", buyer);
             }
-            String email;
-            try { email = CustomerEmails.normalize(buyer.path("email").asText(null)); }
-            catch (IllegalArgumentException e) { throw bad("buyer.email", e.getMessage()); }
-            if (email == null) throw bad("buyer.email", "买家邮箱为必填项");
-            buyer.put("email", email);
-            // H1：买家手机号为必填项（买家身份锚点），缺失/空白时给出 param=$.buyer.phone
-            String buyerPhone = buyer.path("phone").asText("").trim();
-            if (buyerPhone.isEmpty())
-                throw bad("buyer.phone", "买家手机号为必填项");
-            if (buyerPhone.length() > 20)
-                throw bad("buyer.phone", "买家手机号最多 20 位");
-            if (!buyer.hasNonNull("name")) {
-                String name = (buyer.path("first_name").asText("") + " " + buyer.path("last_name").asText("")).trim();
-                buyer.put("name", name.isEmpty() ? email.substring(0, email.indexOf('@')) : name);
-            }
-            if (buyer.path("name").asText().length() > 128) throw bad("buyer.name", "买家昵称不能超过 128 字符");
-            state.set("buyer", buyer);
         }
         if (body.has("fulfillment_address")) {
             JsonNode address = body.get("fulfillment_address");

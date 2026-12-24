@@ -107,23 +107,29 @@ public class CartService {
         }
         if (creating || body.has("buyer")) {
             JsonNode input = body.get("buyer");
-            if (input == null || !input.isObject()) throw bad("buyer", "buyer 必须为对象");
-            ObjectNode buyer = creating ? mapper.createObjectNode() : ((ObjectNode) state.get("buyer")).deepCopy();
-            for (String field : List.of("email", "name", "first_name", "last_name", "phone")) {
-                if (!input.has(field)) continue;
-                JsonNode value = input.get(field);
-                if (!value.isTextual() || value.asText().length() > (field.equals("email") ? 254 : 128))
-                    throw bad("buyer." + field, "买家字段必须为有效字符串");
-                buyer.put(field, value.asText().trim());
+            // 协议示例里 buyer 可为对象（email 必填）；平台「测试连接」可能不带 buyer 或只带 id/name，这里都兼容。
+            if (input != null && !input.isObject()) throw bad("buyer", "buyer 必须为对象");
+            if (input != null) {
+                ObjectNode buyer = creating ? mapper.createObjectNode() : ((ObjectNode) state.get("buyer")).deepCopy();
+                for (String field : List.of("id", "email", "name", "first_name", "last_name", "phone")) {
+                    if (!input.has(field)) continue;
+                    JsonNode value = input.get(field);
+                    if (!value.isTextual() || value.asText().length() > (field.equals("email") ? 254 : 128))
+                        throw bad("buyer." + field, "买家字段必须为有效字符串");
+                    buyer.put(field, value.asText().trim());
+                }
+                String email = buyer.path("email").asText("");
+                if (!email.isBlank()) buyer.put("email", email); else buyer.remove("email");
+                if (!buyer.hasNonNull("name")) {
+                    String name = (buyer.path("first_name").asText("") + " " + buyer.path("last_name").asText("")).trim();
+                    String e = buyer.path("email").asText("");
+                    buyer.put("name", name.isEmpty()
+                            ? (e.contains("@") ? e.substring(0, e.indexOf('@')) : "顾客") : name);
+                }
+                state.set("buyer", buyer);
+            } else if (creating) {
+                state.putObject("buyer");
             }
-            String email = buyer.path("email").asText(null);
-            if (email == null || email.isBlank()) throw bad("buyer.email", "买家邮箱为必填项");
-            buyer.put("email", email);
-            if (!buyer.hasNonNull("name")) {
-                String name = (buyer.path("first_name").asText("") + " " + buyer.path("last_name").asText("")).trim();
-                buyer.put("name", name.isEmpty() ? email.substring(0, Math.min(email.indexOf('@'), email.length())) : name);
-            }
-            state.set("buyer", buyer);
         }
         if (creating || body.has("line_items")) {
             state.set("line_items", priceLines(body.get("line_items")));

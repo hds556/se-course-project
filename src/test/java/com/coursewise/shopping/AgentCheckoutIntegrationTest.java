@@ -424,7 +424,6 @@ class AgentCheckoutIntegrationTest {
         List<String> invalid = new ArrayList<>(List.of("{", "[]", "null", "{}"));
         ObjectNode b = body(1); b.put("currency", "USD"); invalid.add(b.toString());
         b = body(1); b.withObject("buyer").put("email", "bad"); invalid.add(b.toString());
-        b = body(1); b.withObject("buyer").remove("email"); invalid.add(b.toString());
         b = body(1); b.putArray("line_items"); invalid.add(b.toString());
         for (String quantity : List.of("0", "-1", "1.5", "\"2\"", "2147483648")) {
             b = body(1); ((ObjectNode) b.withArray("line_items").get(0)).set("quantity", mapper.readTree(quantity)); invalid.add(b.toString());
@@ -438,5 +437,42 @@ class AgentCheckoutIntegrationTest {
         assertEquals(0, sessions.count());
         assertEquals(0, replays.count());
         assertEquals(10, stock());
+    }
+
+    /** 平台「测试连接」按协议示例发请求：buyer 可只有 id/name（无 email/phone），create 必须 201；complete 才要求 phone。 */
+    @Test
+    void protocolExamplePayloadsAreAcceptedAndPhoneRequiredAtComplete() throws Exception {
+        // 与《接入协议.md》4.1 示例一致：buyer 只有 id/name，无 email/phone
+        ObjectNode example = mapper.createObjectNode().put("currency", "CNY");
+        example.putObject("buyer").put("id", "buyer-01").put("name", "顾客");
+        example.putArray("line_items").addObject().put("id", String.valueOf(productId)).put("quantity", 1);
+
+        HttpResponse<String> created = send("POST", "/checkout_sessions", UUID.randomUUID().toString(), example);
+        JsonNode state = json(created, 201);
+        assertEquals("buyer-01", state.path("buyer").path("id").asText());
+        assertEquals("顾客", state.path("buyer").path("name").asText());
+        String id = state.path("id").asText();
+
+        // complete 缺 phone → 400 INVALID_PARAMS，param=$.buyer.phone，且库存不变
+        HttpResponse<String> missingPhone = send("POST", path(id) + "/complete", UUID.randomUUID().toString(), empty());
+        JsonNode error = json(missingPhone, 400);
+        assertEquals("INVALID_PARAMS", error.path("code").asText());
+        assertEquals("$.buyer.phone", error.path("param").asText());
+        assertEquals(10, stock());
+        assertEquals(0, orders.count());
+
+        // 更新补上 phone 后可完成下单
+        ObjectNode patch = mapper.createObjectNode();
+        patch.putObject("buyer").put("phone", "13800000000");
+        assertEquals(200, send("POST", path(id), UUID.randomUUID().toString(), patch).statusCode());
+        assertEquals(200, send("POST", path(id) + "/complete", UUID.randomUUID().toString(), empty()).statusCode());
+        assertEquals(9, stock());
+        assertEquals(1, orders.count());
+        assertEquals("13800000000", customers.findByPhone("13800000000").orElseThrow().getPhone());
+
+        // 无 buyer 的最小 payload 也可 create（平台测试连接兼容）
+        ObjectNode minimal = mapper.createObjectNode();
+        minimal.putArray("line_items").addObject().put("id", String.valueOf(productId)).put("quantity", 1);
+        assertEquals(201, send("POST", "/checkout_sessions", UUID.randomUUID().toString(), minimal).statusCode());
     }
 }
