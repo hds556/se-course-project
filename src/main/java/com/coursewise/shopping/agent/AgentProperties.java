@@ -37,6 +37,9 @@ public class AgentProperties {
     /** 商家智能体回答最多涉及的历史对话条数，防止请求体膨胀。 */
     private int chatHistoryLimit = 10;
 
+    /** 商家智能体是否启用两阶段流水线（第一步问题分析 + 第二步作答）。 */
+    private boolean pipelineEnabled = true;
+
     private final Llm llm = new Llm();
 
     public String getBaseUrl() { return baseUrl; }
@@ -57,6 +60,9 @@ public class AgentProperties {
     public int getChatHistoryLimit() { return chatHistoryLimit; }
     public void setChatHistoryLimit(int value) { this.chatHistoryLimit = value; }
 
+    public boolean isPipelineEnabled() { return pipelineEnabled; }
+    public void setPipelineEnabled(boolean value) { this.pipelineEnabled = value; }
+
     public Llm getLlm() { return llm; }
 
     /**
@@ -75,6 +81,10 @@ public class AgentProperties {
         private Duration connectTimeout = Duration.ofSeconds(3);
         private double temperature = 0.2;
         private int maxTokens = 800;
+        /** 第一步「问题分析」的单次超时；分析失败立即回退规则分析，不拖累总预算（BR-95 ≤ 10s）。 */
+        private Duration analyzeTimeout = Duration.ofSeconds(3);
+        /** 第二步「组织回答」的单次超时；与分析超时之和须小于 BR-95 的 10 秒。 */
+        private Duration answerTimeout = Duration.ofSeconds(6);
 
         public String getBaseUrl() { return baseUrl; }
         public void setBaseUrl(String baseUrl) { this.baseUrl = baseUrl; }
@@ -96,6 +106,12 @@ public class AgentProperties {
 
         public int getMaxTokens() { return maxTokens; }
         public void setMaxTokens(int value) { this.maxTokens = value; }
+
+        public Duration getAnalyzeTimeout() { return analyzeTimeout; }
+        public void setAnalyzeTimeout(Duration value) { this.analyzeTimeout = value; }
+
+        public Duration getAnswerTimeout() { return answerTimeout; }
+        public void setAnswerTimeout(Duration value) { this.answerTimeout = value; }
 
         /** 是否已配置可用 key；未配置时 chat 降级为内置检索式回答。 */
         public boolean configured() {

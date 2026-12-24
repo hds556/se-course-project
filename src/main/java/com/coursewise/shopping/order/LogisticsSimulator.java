@@ -79,7 +79,9 @@ final class LogisticsSimulator {
 
     /** 从收货地址快照里取一个城市名用于模拟轨迹文案（取第一个「市」之前的部分）。 */
     static String cityOf(String addressSnapshot) {
-        if (addressSnapshot == null || addressSnapshot.isBlank()) return "发件仓";
+        // H3 已保证发货必须带收货地址：这里不再给「发件仓」兜底，地址为空应是上游 bug。
+        if (addressSnapshot == null || addressSnapshot.isBlank())
+            throw new IllegalArgumentException("发货订单必须带收货地址，物流城市不能为空");
         String text = addressSnapshot.trim();
         int index = text.indexOf('市');
         if (index > 0 && index <= 12) return text.substring(0, index + 1);

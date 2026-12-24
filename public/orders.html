@@ -75,6 +75,10 @@ function row(order) {
   if (order.confirmable) {
     ops.push(`<button type="button" data-confirm="${order.id}">确认收货</button>`);
   }
+  // S1：发货前可修改/补填收货地址（后端 addressUpdatable 判定，前端不推断）
+  if (order.addressUpdatable) {
+    ops.push(`<button type="button" class="secondary" data-address="${order.id}">修改地址</button>`);
+  }
   if (order.cancellable) {
     ops.push(`<button type="button" class="secondary" data-cancel="${order.id}">取消订单</button>`);
   }
@@ -149,15 +153,36 @@ async function load(keepNotice) {
 /* 取消订单与确认收货的按钮都位于 <summary> 内，点击默认会折叠/展开订单，
    因此同时阻止 click 与 mousedown 的默认行为 */
 document.querySelector('#content').addEventListener('mousedown', event => {
-  if (event.target.closest('[data-cancel],[data-confirm]')) event.preventDefault();
+  if (event.target.closest('[data-cancel],[data-confirm],[data-address]')) event.preventDefault();
 });
 
 document.querySelector('#content').addEventListener('click', async event => {
   const cancelButton = event.target.closest('[data-cancel]');
   const confirmButton = event.target.closest('[data-confirm]');
-  if (!cancelButton && !confirmButton) return;
+  const addressButton = event.target.closest('[data-address]');
+  if (!cancelButton && !confirmButton && !addressButton) return;
   event.preventDefault();
   event.stopPropagation();
+
+  if (addressButton) {
+    // S1：发货前修改收货地址（纯文本，最多 200 字）
+    const current = addressButton.closest('details')?.querySelector('.order-facts')?.textContent || '';
+    const value = prompt('请输入新的收货地址（最多 200 字）：',
+      current.replace(/^.*?收货地址：/, '').split(' · ')[0]);
+    if (value === null) return;
+    if (!value.trim()) { setNotice('#notice', '收货地址不能为空', 'error'); return; }
+    addressButton.disabled = true;
+    try {
+      const result = await postJson(`/api/orders/${addressButton.dataset.address}/address`,
+        { addressText: value.trim() });
+      await load(true);
+      setNotice('#notice', `订单 ${result.orderNo} 收货地址已更新`, 'success');
+    } catch (error) {
+      addressButton.disabled = false;
+      setNotice('#notice', error.message, 'error');
+    }
+    return;
+  }
 
   if (confirmButton) {
     // 确认收货是终态动作、不可逆，因此唯一需要一次确认的地方（FR-C-11）

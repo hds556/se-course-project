@@ -41,11 +41,14 @@ public class AgentProductFeed {
     private final ProductRepository products;
     private final CategoryRepository categories;
     private final ObjectMapper mapper;
+    private final AgentProperties properties;
 
-    public AgentProductFeed(ProductRepository products, CategoryRepository categories, ObjectMapper mapper) {
+    public AgentProductFeed(ProductRepository products, CategoryRepository categories, ObjectMapper mapper,
+                            AgentProperties properties) {
         this.products = products;
         this.categories = categories;
         this.mapper = mapper;
+        this.properties = properties;
     }
 
     /** 分页结果。 */
@@ -152,30 +155,58 @@ public class AgentProductFeed {
         var images = mapper.createArrayNode();
         String json = product.getImagesJson();
         if (json == null || json.isBlank()) {
-            if (product.getImage() != null && !product.getImage().isBlank()) images.add(product.getImage());
+            if (product.getImage() != null && !product.getImage().isBlank())
+                images.add(absoluteImageUrl(product.getImage()));
             return images;
         }
         try {
             var parsed = mapper.readTree(json);
             if (parsed.isArray()) {
                 for (var item : parsed) {
-                    if (item.isTextual() && !item.asText().isBlank()) images.add(item.asText());
+                    if (item.isTextual() && !item.asText().isBlank()) images.add(absoluteImageUrl(item.asText()));
                 }
             }
         } catch (Exception ignored) {
-            if (product.getImage() != null && !product.getImage().isBlank()) images.add(product.getImage());
+            if (product.getImage() != null && !product.getImage().isBlank())
+                images.add(absoluteImageUrl(product.getImage()));
         }
         if (images.isEmpty() && product.getImage() != null && !product.getImage().isBlank()) {
-            images.add(product.getImage());
+            images.add(absoluteImageUrl(product.getImage()));
         }
         return images;
     }
 
-    /** 商品表没有键值属性模型，只给出可追溯的客观字段，不虚构参数。 */
+    /**
+     * S5：feed 的 {@code images} 必须是公网可访问的 https 绝对地址（平台会点开链接验证）。
+     * 商品表里存的是 {@code /uploads/xxx.jpg} 这样的站内相对路径，这里用
+     * {@code shopping.agent.base-url}（发现文档的对外基地址）拼成绝对地址；
+     * 若未配置对外基地址（本地测试/开发），保持原样不做拼接。
+     */
+    public String absoluteImageUrl(String raw) {
+        if (raw == null || raw.isBlank()) return raw;
+        String value = raw.trim();
+        if (value.startsWith("https://") || value.startsWith("http://")) return value;
+        String base = agentBaseUrl();
+        if (base == null || base.isBlank()) return value;
+        String trimmedBase = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+        return trimmedBase + (value.startsWith("/") ? value : "/" + value);
+    }
+
+    /** 对外基地址来自 {@code AgentProperties.baseUrl}（与发现文档的 baseUrl 同源）。 */
+    private String agentBaseUrl() {
+        return properties == null ? null : properties.getBaseUrl();
+    }
+
+    /**
+     * 商品表没有键值属性模型，只给出可追溯的客观字段，不虚构参数（S10：仅补充真实结构化字段，
+     * 如价格的「元」展示值与类别路径，仍不改商品表、不做无依据的参数抽取）。
+     */
     private ObjectNode attributesOf(ProductEntity product) {
         ObjectNode attributes = mapper.createObjectNode();
         attributes.put("status", product.getStatus() == null ? null : product.getStatus().code());
         attributes.put("category_id", product.getCategoryId());
+        attributes.put("category_path", categoryPath(product.getCategoryId()));
+        attributes.put("price_yuan", String.format(java.util.Locale.ROOT, "%.2f", product.getPriceCents() / 100.0d));
         attributes.put("description_text", product.getDescriptionText());
         return attributes;
     }

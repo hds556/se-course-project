@@ -232,6 +232,13 @@ public class SellerOrderService {
         // 条件更新：库里状态必须仍是我刚读到的那个，避免并发重复推进
         int changed;
         if (next == OrderStatus.shipped) {
+            // H3：推进到「开始发货」前必须有收货地址；订单无地址时禁止发货，
+            // 请买家在支付前先把地址补齐（由 Web 端补齐，见 S1 改地址入口）。
+            String address = order.getAddressSnapshot();
+            if (address == null || address.isBlank()) {
+                throw new OrderException(HttpStatus.CONFLICT, "addressSnapshot",
+                        "订单缺少收货地址，无法发货；请买家先在订单页补填收货地址");
+            }
             // FR-S-08 / C-17：发货必填物流单号，物流公司选填（默认顺丰）。
             String no = trackingNo == null ? "" : trackingNo.trim();
             if (no.isEmpty() || no.length() > 64) {

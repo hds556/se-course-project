@@ -7,6 +7,16 @@
 <label>密码<input name="password" type="password" autocomplete="current-password" required></label>
 <button>登录</button>
 <p id="error" role="alert" class="error"></p>
+</form>
+<p class="muted">或使用手机号验证码登录：</p>
+<form id="sms-form" class="stack">
+<label>手机号<input name="phone" autocomplete="tel" required></label>
+<div style="display:flex;gap:8px">
+<input name="code" placeholder="验证码" autocomplete="one-time-code" required>
+<button type="button" id="send-code" class="secondary">获取验证码</button>
+</div>
+<button>验证码登录</button>
+<p id="sms-error" role="alert" class="error"></p>
 </form><p class="muted">还没有账号？<a href="/register.html">免费注册</a></p></section></main>
 <script>
 if(new URLSearchParams(location.search).has('registered'))document.querySelector('#registered').hidden=false;
@@ -21,4 +31,32 @@ document.querySelector('#login-form').onsubmit=async event=>{
     if(!r.ok)throw Error(result.error||'登录失败');
     location.href='/orders.html';
   }catch(e){error.textContent=e.message;}finally{button.disabled=false;}
+};
+/* S7/S8 手机号验证码登录：先取码（本地投递，码会显示在提示里），再用手机号+验证码登录 */
+document.querySelector('#send-code').onclick=async event=>{
+  const smsError=document.querySelector('#sms-error');smsError.textContent='';
+  const phone=document.querySelector('#sms-form [name=phone]').value.trim();
+  if(!/^1\d{10}$/.test(phone)){smsError.textContent='请输入正确的 11 位手机号';return;}
+  event.target.disabled=true;
+  try{
+    const r=await fetch('/api/customer/login-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone})});
+    const result=await r.json();
+    if(!r.ok)throw Error(result.error||'获取验证码失败');
+    /* 本地无短信网关（S8 自定口径）：验证码直接展示在提示里，方便验收 */
+    smsError.textContent='验证码：'+(result.devCode||'')+'（'+(result.expiresInSeconds||300)+' 秒内有效）';
+    smsError.className='muted';
+  }catch(e){smsError.textContent=e.message;smsError.className='error';}
+  finally{event.target.disabled=false;}
+};
+document.querySelector('#sms-form').onsubmit=async event=>{
+  event.preventDefault();
+  const button=event.submitter,smsError=document.querySelector('#sms-error');
+  smsError.textContent='';smsError.className='error';button.disabled=true;
+  try{
+    const data=Object.fromEntries(new FormData(event.target));
+    const r=await fetch('/api/customer/login-by-phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const result=await r.json();
+    if(!r.ok)throw Error(result.error||'登录失败');
+    location.href='/orders.html';
+  }catch(e){smsError.textContent=e.message;}finally{button.disabled=false;}
 };</script></body></html>

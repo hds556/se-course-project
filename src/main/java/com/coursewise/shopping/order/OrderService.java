@@ -679,6 +679,51 @@ public class OrderService {
         return orderView(order, lines);
     }
 
+    /**
+     * S1：买家修改订单收货地址（仅「发货前」可改）。
+     *
+     * <p>存在意义：H3 要求「发货前必须有收货地址、无地址禁止发货」；而结算会话生成订单后
+     * 订单地址是快照，买家如果用平台智能体下单时没带地址就没有后续途径补地址。
+     * 这里给 Web 订单页一个补/改地址入口：仅限发货前（placed/paid/confirmed/packed 等未发货阶段），
+     * 发货后不可改；地址走地址簿 id（{@code addressId}）或直接文本（{@code addressText}）。
+     *
+     * @return 更新后的订单视图（含新地址快照）
+     */
+    public ObjectNode updateAddress(String session, long orderId, Long addressId, String addressText) {
+        return write(() -> {
+            CustomerEntity customer = customers.requireCustomer(session);
+            OrderEntity order = orders.findByIdAndCustomerId(orderId, customer.getId())
+                    .orElseThrow(() -> new OrderException(HttpStatus.NOT_FOUND, "orderId", "订单不存在或无权访问"));
+            OrderStatus status = order.getStatus();
+            // 发货后（shipped / completed）以及已取消订单不允许改地址
+            if (status == OrderStatus.cancelled) {
+                throw new OrderException(HttpStatus.CONFLICT, "orderId", "订单已取消，不能修改收货地址");
+            }
+            if (status.hasLogistics()) {
+                throw new OrderException(HttpStatus.CONFLICT, "orderId", "订单已开始发货，不能修改收货地址");
+            }
+            String snapshot;
+            if (addressId != null) {
+                snapshot = checkoutAddresses.snapshot(customer, addressId);
+            } else {
+                snapshot = addressText == null ? "" : addressText.trim();
+                if (snapshot.isEmpty()) {
+                    throw new OrderException(HttpStatus.BAD_REQUEST, "addressText", "收货地址必填，最多 200 字");
+                }
+                if (snapshot.length() > 200) {
+                    throw new OrderException(HttpStatus.BAD_REQUEST, "addressText", "收货地址最多 200 字");
+                }
+            }
+            order.setAddressSnapshot(snapshot);
+            orders.saveAndFlush(order);
+            ArrayNode lines = mapper.createArrayNode();
+            for (OrderItemEntity line : orderItems.findByOrderIdOrderByIdAsc(orderId)) lines.add(itemView(line));
+            ObjectNode view = orderView(order, lines);
+            view.put("message", "收货地址已更新");
+            return view;
+        });
+    }
+
     // ==================== 内部实现 ====================
 
     /** 订单视图：含状态中文名与「是否可由客户取消」，前端据此决定是否显示取消按钮。 */
@@ -691,6 +736,9 @@ public class OrderService {
         node.put("statusLabel", order.getStatus().label());
         node.put("createdAt", order.getCreatedAt());
         node.put("cancellable", order.getStatus().isCancellableByCustomer());
+        // S1：发货前（未进入物流）且未取消的订单可改收货地址（前端据此显示修改入口）
+        node.put("addressUpdatable", order.getStatus() != OrderStatus.cancelled
+                && !order.getStatus().hasLogistics());
         node.set("items", lines);
         putNullable(node,"addressSnapshot",order.getAddressSnapshot());
 

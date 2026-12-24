@@ -54,6 +54,12 @@ class AgentLlmRequestIntegrationTest {
     private static final Path ROOT = temporaryRoot();
     private static final String API_KEY = "test-agent-key-0123456789";
     private static final List<CapturedRequest> CAPTURED = new CopyOnWriteArrayList<>();
+    /** 置为 true 时假上游返回一段非 JSON 文本，用于验证「分析失败回退规则分析」。 */
+    private static final java.util.concurrent.atomic.AtomicBoolean UPSTREAM_BROKEN =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    /** 置为 true 时假上游在作答阶段故意编造「刻字加 5 元」，用于验证后置防编造校验。 */
+    private static final java.util.concurrent.atomic.AtomicBoolean INVENT_NUMBERS =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
     private static final HttpServer UPSTREAM = startUpstream();
 
     @DynamicPropertySource
@@ -88,9 +94,26 @@ class AgentLlmRequestIntegrationTest {
                 String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
                 CAPTURED.add(new CapturedRequest(exchange.getRequestMethod(), exchange.getRequestURI().getPath(),
                         exchange.getRequestHeaders().getFirst("Authorization"), body));
+                String content;
+                if (UPSTREAM_BROKEN.get()) {
+                    content = "抱歉，我暂时无法分析这个问题。";
+                } else if (body.contains("问题分析器")) {
+                    // 第一次调用（Analyzer）：返回结构化分析 JSON
+                    content = """
+                            {"intents":["spec","price"],"sub_questions":["这只杯子的容量是多少？","价格是多少？"],
+                             "need_product_facts":true,"need_after_sale_policy":false,
+                             "unknown_fields":[],"order_intent":false,"product_mention":"真空保温杯 500ml"}
+                            """;
+                } else if (INVENT_NUMBERS.get()) {
+                    // 故意编造系统没有记录的数字，模拟模型「热情过头」
+                    content = "可以刻字，刻字加价 5 元，工期 3 天。";
+                } else {
+                    // 第二次调用（Composer）：返回最终回答
+                    content = "这只保温杯售价 89 元，容量 500ml。";
+                }
                 var message = mapper.createObjectNode()
                         .put("role", "assistant")
-                        .put("content", "这只保温杯售价 89 元，容量 500ml。");
+                        .put("content", content);
                 var choice = mapper.createObjectNode()
                         .put("index", 0)
                         .put("finish_reason", "stop");
@@ -158,25 +181,57 @@ class AgentLlmRequestIntegrationTest {
     @Test
     void llmReceivesOpenAiCompatibleRequestWithProductFacts() throws Exception {
         JsonNode body = chat(cup.getId(), "这只杯子的容量是多少？");
-        assertEquals(1, CAPTURED.size(), "应当只调用一次上游模型");
-        CapturedRequest request = CAPTURED.get(0);
-        assertEquals("POST", request.method());
-        assertEquals("/v1/chat/completions", request.path());
-        assertEquals("Bearer fake-llm-key", request.authorization());
+        // 两阶段流水线：第一次是问题分析（Analyzer），第二次是组织回答（Composer）
+        assertEquals(2, CAPTURED.size(), "两阶段流水线应当调用上游模型两次（分析 + 作答）");
+        for (CapturedRequest call : CAPTURED) {
+            assertEquals("POST", call.method());
+            assertEquals("/v1/chat/completions", call.path());
+            assertEquals("Bearer fake-llm-key", call.authorization());
+            JsonNode upstream = mapper.readTree(call.body());
+            assertEquals("Qwen/Qwen2.5-7B-Instruct", upstream.path("model").asText());
+            assertFalse(upstream.path("stream").asBoolean(true), "必须是非流式调用");
+            assertEquals("system", upstream.path("messages").get(0).path("role").asText());
+        }
 
-        JsonNode upstream = mapper.readTree(request.body());
-        assertEquals("Qwen/Qwen2.5-7B-Instruct", upstream.path("model").asText());
-        assertFalse(upstream.path("stream").asBoolean(true), "必须是非流式调用");
+        // 第一次：问题分析；第二次：作答
+        String analyzerPrompt = mapper.readTree(CAPTURED.get(0).body()).path("messages").toString();
+        assertTrue(analyzerPrompt.contains("问题分析器"), "第一次调用应为问题分析：" + analyzerPrompt.substring(0, Math.min(200, analyzerPrompt.length())));
+        String composerPrompt = mapper.readTree(CAPTURED.get(1).body()).path("messages").toString();
+        assertTrue(composerPrompt.contains("【问题分析】"), "第二次调用应带上分析结果：" + composerPrompt);
+        assertTrue(composerPrompt.contains("sub_questions"), composerPrompt);
 
-        String prompt = upstream.path("messages").toString();
-        // 商品真实数据必须进入提示词，且要求模型不得编造
-        assertTrue(prompt.contains("真空保温杯 500ml"), prompt);
-        assertTrue(prompt.contains("89.0") || prompt.contains("8900"), prompt);
-        assertTrue(prompt.contains("500ml"), prompt);
-        assertTrue(prompt.contains("不承担下单") || prompt.contains("不得"), prompt);
-        assertTrue(prompt.contains("编造"), prompt);
+        // 商品真实数据必须进入作答提示词，且要求模型不得编造、不承担下单
+        assertTrue(composerPrompt.contains("真空保温杯 500ml"), composerPrompt);
+        assertTrue(composerPrompt.contains("89.0") || composerPrompt.contains("8900"), composerPrompt);
+        assertTrue(composerPrompt.contains("500ml"), composerPrompt);
+        assertTrue(composerPrompt.contains("不承担下单") || composerPrompt.contains("不得"), composerPrompt);
+        assertTrue(composerPrompt.contains("编造"), composerPrompt);
+    }
 
-        assertEquals("system", upstream.path("messages").get(0).path("role").asText());
+    @Test
+    void analyzerResultIsExposedInResponse() throws Exception {
+        JsonNode body = chat(cup.getId(), "这个杯子多少钱？容量多大？");
+        JsonNode analysis = body.path("analysis");
+        assertTrue(analysis.isObject(), "响应应包含第一步分析结果: " + body);
+        assertTrue(analysis.path("intents").isArray(), body.toString());
+        assertTrue(analysis.path("sub_questions").isArray(), body.toString());
+        assertEquals("llm", analysis.path("analyzed_by").asText(), body.toString());
+        assertFalse(analysis.path("order_intent").asBoolean(), body.toString());
+    }
+
+    @Test
+    void analyzerTimeoutsOrBadJsonFallsBackToRuleAnalysis() throws Exception {
+        // 上游返回非 JSON 文本 → 问题分析失败 → 回退规则分析；作答阶段仍走模型，返回真实数据
+        UPSTREAM_BROKEN.set(true);
+        try {
+            JsonNode body = chat(cup.getId(), "这个杯子多少钱？");
+            assertEquals("rule", body.path("analysis").path("analyzed_by").asText(), body.toString());
+            assertTrue(body.path("analysis").path("intents").toString().contains("price"), body.toString());
+            assertFalse(body.path("analysis").path("sub_questions").isEmpty(), body.toString());
+            assertFalse(body.path("answer").asText().isBlank(), body.toString());
+        } finally {
+            UPSTREAM_BROKEN.set(false);
+        }
     }
 
     @Test
@@ -184,6 +239,22 @@ class AgentLlmRequestIntegrationTest {
         JsonNode body = chat(cup.getId(), "这只杯子多少钱？");
         assertEquals("这只保温杯售价 89 元，容量 500ml。", body.path("answer").asText());
         assertTrue(body.path("answered_by").asText().contains("Qwen"), body.toString());
+    }
+
+    @Test
+    void fabricationGuardReplacesInventedNumbers() throws Exception {
+        // 假上游故意编造「刻字加 5 元」这类系统没有的数字，后置校验应拦住并替换为安全答复
+        INVENT_NUMBERS.set(true);
+        try {
+            JsonNode body = chat(cup.getId(), "这个杯子能刻字吗？刻字要加多少钱？");
+            String answer = body.path("answer").asText();
+            assertFalse(answer.contains("5 元") || answer.contains("5元"),
+                    "不得把编造的数字返回给平台：" + answer);
+            assertTrue(answer.contains("系统里没有记录") || answer.contains("咨询卖家")
+                            || answer.contains("协商"), answer);
+        } finally {
+            INVENT_NUMBERS.set(false);
+        }
     }
 
     @Test

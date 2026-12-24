@@ -242,7 +242,7 @@ class AgentDiscoveryFeedIntegrationTest {
         JsonNode body = mapper.readTree(response.body());
         assertEquals("invalid_request", body.path("type").asText());
         assertEquals("INVALID_PARAMS", body.path("code").asText());
-        assertEquals("header.API-Version", body.path("param").asText());
+        assertEquals("$.headers.API-Version", body.path("param").asText());
     }
 
     // ==================== 工具 ====================

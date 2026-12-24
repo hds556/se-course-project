@@ -177,6 +177,24 @@ public class OrderController {
                 : orderService.pay(session, id, channel, success);
     }
 
+    // ---------- S1 买家修改收货地址（发货前）----------
+
+    /**
+     * 买家改（或补）订单收货地址：仅发货前可改。
+     * 请求体 {@code {"addressId": 1}} 走地址簿，或 {@code {"addressText": "..."}} 直接给文本。
+     */
+    @PostMapping("/api/orders/{id}/address")
+    public ObjectNode updateAddress(@CookieValue(name = "customer_session", required = false) String session,
+                                    @PathVariable long id,
+                                    @RequestBody(required = false) Map<String, Object> body) {
+        Long addressId = addressId(body);
+        String addressText = body == null ? null : text(body.get("addressText"));
+        if (addressId == null && (addressText == null || addressText.isBlank())) {
+            throw new OrderException(HttpStatus.BAD_REQUEST, "addressText", "请提供 addressId 或 addressText");
+        }
+        return orderService.updateAddress(session, id, addressId, addressText);
+    }
+
     // ---------- 14258 确认收货（API-20）----------
 
     /** 客户确认收货：「开始发货」→「交易完成」，终态不可逆，重复提交幂等。 */

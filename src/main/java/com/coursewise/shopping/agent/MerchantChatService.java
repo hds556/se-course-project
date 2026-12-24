@@ -10,19 +10,27 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 /**
  * #14330 / FR-A-12 / API-40：商家智能体答疑 {@code POST /api/agent/chat}。
  *
- * <p><b>商品数据只从 {@link AgentProductFeed} 取</b>——与 {@code GET /api/agent/feed} 同源同口。
- * 答疑本身不直连数据库，因此平台通过 feed 看到的商品与答疑引用的商品必然一致；
- * 一旦 feed 的口径调整（例如新增可见性规则），答疑自动跟随，不会出现两套数据。
+ * <p>采用<b>两阶段流水线</b>：
+ * <ol>
+ *   <li><b>第一步 · 问题分析</b>（{@link QuestionAnalyzer}）：结构化拆解顾客问题——问了几件事、
+ *       属于哪类意图（价格/库存/规格/定制/售后/推荐/下单）、是否需要商品事实与售后政策、
+ *       命中哪些系统未记录字段。</li>
+ *   <li><b>第二步 · 作答</b>（{@link AnswerComposer}）：只依据第一步的分析结果与定向证据逐条作答，
+ *       并由后置校验拦截编造数字（BR-93）。</li>
+ * </ol>
+ *
+ * <p>两条通道共用同一份「商品事实块」（来自 {@link AgentProductFeed}，与 feed 同源）：
+ * 大模型不可用 / 未配置 key 时，分析回退规则分析、作答回退规则作答，仍能如实回答价格、库存、
+ * 规格、售后与定制口径，不编造、不下单。
  *
  * <p>职责边界（BR-93 / BR-94）：
  * <ul>
  *   <li><b>仅答疑</b>：不建会话、不生成订单；被要求下单时明确拒绝并引导回平台智能体；</li>
- *   <li><b>不得编造</b>：参数、定制政策、售后政策一律以商品事实为准，系统没有的必须说"查不到"；</li>
+ *   <li><b>不得编造</b>：参数、定制政策、售后政策一律以商品事实为准，系统没有的必须说「查不到」；</li>
  *   <li>响应建议 ≤ 10 秒（BR-95），超时按 500 / INTERNAL_ERROR 处理。</li>
  * </ul>
  */
@@ -32,44 +40,24 @@ public class MerchantChatService {
     /** 提示词里最多注入几个商品的事实块，避免超出上下文。 */
     private static final int MAX_CONTEXT_PRODUCTS = 3;
 
-    private static final Pattern ORDER_INTENT = Pattern.compile(
-            "(帮我|给我|我要|替我|请)?(直接)?(下单|购买|买下|结算|提交订单|生成订单|付款|支付)");
-
-    /** 系统级售后口径（来自 Web 端真实功能，可安全下发给模型）。 */
-    private static final String AFTER_SALE_POLICY =
-            "订单在「开始发货」之后，可针对其中某件商品单独发起售后申请；"
-                    + "发货前顾客可直接取消订单。退货运费承担、退款到账时限系统没有固定口径，需以卖家协商为准。";
-
-    private static final String SYSTEM_PROMPT = """
-            你是一个中国电商店铺的客服智能体，只负责商品答疑，不承担下单。
-            顾客已经提出了具体问题，你要直接给出答案，不要反问顾客、不要问"您想了解哪方面"。
-            必须严格遵守以下规则：
-            0) 回答前先逐项确认问题里问了哪几件事，每一件都要回答，不许只答其中一半。例如问"多少钱、容量多大"，
-               价格和容量两个都要给出。
-            1) 价格、可售库存、是否在售，一律以【商品事实】为准，必须直接说出具体数值，绝不能说查不到。
-            2) 尺寸、重量、材质、容量、功能等参数，只能引用【商品事实】中"卖家填写的规格参数"字段的原文。
-              该字段里写了哪一项就直接复述哪一项（例如写了"杯口直径 6.5cm"就算回答了尺寸）；
-              只有该字段里确实完全没有某项信息时，才回答"卖家没有提供该信息，建议咨询卖家"，严禁自行编造数字。
-            3) 售后流程可以按【售后政策】回答；但退货运费、退款到账时限系统没有固定口径，
-               要说明需与卖家协商，不得编造具体天数或金额。
-            4) 刻字、定制等加价与工期，系统完全没有记录，必须回答"系统里没有记录，建议咨询卖家"，不得猜数字。
-            5) 如果顾客要求你直接下单、购买、付款、结算，必须明确说明你不承担下单，请回到平台智能体完成下单。
-            6) 回答简洁、口语化，使用简体中文，不要输出商品 ID 列表，也不要提及不存在的商品。
-            """;
-
     private final AgentProductFeed feed;
     private final AgentRecommendationService recommendations;
     private final DeepSeekChatClient llm;
     private final AgentProperties properties;
     private final ObjectMapper mapper;
+    private final QuestionAnalyzer analyzer;
+    private final AnswerComposer composer;
 
     public MerchantChatService(AgentProductFeed feed, AgentRecommendationService recommendations,
-                               DeepSeekChatClient llm, AgentProperties properties, ObjectMapper mapper) {
+                               DeepSeekChatClient llm, AgentProperties properties, ObjectMapper mapper,
+                               QuestionAnalyzer analyzer, AnswerComposer composer) {
         this.feed = feed;
         this.recommendations = recommendations;
         this.llm = llm;
         this.properties = properties;
         this.mapper = mapper;
+        this.analyzer = analyzer;
+        this.composer = composer;
     }
 
     /**
@@ -84,16 +72,26 @@ public class MerchantChatService {
         List<ProductEntity> history = historyProducts(context);
         ProductEntity anchor = anchorProduct(context, question, history, requestedProductId != null);
         boolean explicitProductMissing = requestedProductId != null && anchor == null;
-        List<ProductEntity> relevant = explicitProductMissing ? List.of() : relevantProducts(anchor, question);
+        // 整店咨询（平台没带 product_id、问题也没点名商品）：相关商品取整店可发现商品的前几件，
+        // 让「你们卖什么 / 哪款配送到新疆」这类问题有真实依据可答，同时推荐仍来自 feed。
+        List<ProductEntity> relevant = explicitProductMissing ? List.of()
+                : (anchor == null && history.isEmpty() ? storefrontRelevant()
+                        : relevantProducts(anchor, question));
 
-        boolean wantsOrder = ORDER_INTENT.matcher(question).find() && !isProductSearchQuestion(question);
+        // 第一步：问题分析（LLM 优先，规则硬兜底）
+        QuestionAnalyzer.Analysis analysis = analyzer.analyze(question, anchor);
+
+        // 第二步：作答
         String answer;
-        if (wantsOrder) {
+        if (analysis.orderIntent()) {
             answer = orderDecline(anchor);
-        } else if (llm.configured()) {
-            answer = askModel(question, anchor, relevant);
+        } else if (explicitProductMissing) {
+            // 平台带了 product_id 但商品不存在：必须如实说找不到，不能悄悄降级为整店清单
+            answer = "抱歉，系统里没有找到该商品（商品ID " + requestedProductId
+                    + "），可能已下架或不存在。可以确认一下商品 ID 吗？"
+                    + "（我只能基于本店已上架商品的真实信息作答）";
         } else {
-            answer = retrieveAnswer(question, anchor, relevant);
+            answer = composer.compose(question, analysis, anchor, relevant);
         }
 
         ObjectNode result = mapper.createObjectNode();
@@ -102,7 +100,22 @@ public class MerchantChatService {
         ArrayNode array = result.putArray("products");
         recommendations.recommend(anchor, relevant, explicitProductMissing).forEach(array::add);
         result.put("answered_by", llm.configured() ? properties.getLlm().getModel() : "builtin-retrieval");
+        result.set("analysis", analysisNode(analysis));
         return result;
+    }
+
+    /** 响应里的可选分析字段（只增不改，平台可忽略）。 */
+    private ObjectNode analysisNode(QuestionAnalyzer.Analysis analysis) {
+        ObjectNode node = mapper.createObjectNode();
+        ArrayNode intents = node.putArray("intents");
+        analysis.intents().forEach(intent -> intents.add(intent.name().toLowerCase(Locale.ROOT)));
+        ArrayNode subs = node.putArray("sub_questions");
+        analysis.subQuestions().forEach(subs::add);
+        ArrayNode unknown = node.putArray("unknown_fields");
+        analysis.unknownFields().forEach(unknown::add);
+        node.put("order_intent", analysis.orderIntent());
+        node.put("analyzed_by", analysis.analyzedBy());
+        return node;
     }
 
     // ==================== 上下文解析（全部经 AgentProductFeed） ====================
@@ -184,116 +197,19 @@ public class MerchantChatService {
         return result.size() <= MAX_CONTEXT_PRODUCTS ? result : result.subList(0, MAX_CONTEXT_PRODUCTS);
     }
 
-    // ==================== 大模型通道 ====================
-
-    private String askModel(String question, ProductEntity anchor, List<ProductEntity> relevant) {
-        StringBuilder system = new StringBuilder(SYSTEM_PROMPT).append('\n');
-        system.append("本次咨询涉及的商品事实如下（这是唯一可信信息来源）：\n");
-        if (relevant.isEmpty()) {
-            system.append("（无：本次问题未关联任何商品，或该商品在系统中不存在）\n");
-        } else {
-            for (ProductEntity product : relevant) {
-                system.append("---\n").append(feed.promptBlock(product));
-            }
-        }
-        system.append("【售后政策】").append(AFTER_SALE_POLICY).append('\n');
-        system.append("【系统未记录的信息】刻字字数上限、刻字加价金额、定制工期、退货运费承担方、退款到账时限。");
-        system.append("这些必须如实回答「系统里没有记录，建议咨询卖家」，不得给出具体数字。\n");
-
-        List<DeepSeekChatClient.Message> messages = new ArrayList<>();
-        messages.add(new DeepSeekChatClient.Message("system", system.toString()));
-        if (anchor != null) {
-            // 把商品 id 与问题合并成一条用户消息：多轮式"寒暄"会让模型反过来追问，偏离实际问答场景
-            messages.add(new DeepSeekChatClient.Message("user",
-                    "顾客就我店商品「" + anchor.getName() + "」（商品ID " + anchor.getId() + "）提问："
-                            + question));
-        } else {
-            messages.add(new DeepSeekChatClient.Message("user", "顾客提问：" + question));
-        }
-
-        String answer = llm.complete(messages);
-        return answer == null || answer.isBlank()
-                ? "抱歉，我暂时查不到这个信息，建议联系卖家确认。"
-                : answer;
+    /** 整店咨询（平台未带 product_id）：全部可发现商品作为证据范围与推荐候选。 */
+    private List<ProductEntity> storefrontRelevant() {
+        List<ProductEntity> all = new ArrayList<>(feed.allDiscoverable());
+        all.sort(java.util.Comparator.comparing(ProductEntity::getId));
+        return all;
     }
 
-    // ==================== 内置检索式通道（未配置 key 时） ====================
-
-    private String retrieveAnswer(String question, ProductEntity anchor, List<ProductEntity> relevant) {
-        if (anchor == null) {
-            if (relevant.isEmpty()) {
-                return "抱歉，系统里没有找到与您问题相关的商品。可以告诉我具体商品名称或商品 ID 吗？"
-                        + "（我这边只能基于本店已上架商品的真实信息作答）";
-            }
-            return "本店符合条件的商品有：" + relevant.stream()
-                    .map(p -> p.getName() + "（" + yuan(p.getPriceCents()) + "）")
-                    .collect(java.util.stream.Collectors.joining("；"))
-                    + "。想了解其中哪一款？";
-        }
-
-        String lower = question.toLowerCase(Locale.ROOT);
-        StringBuilder sb = new StringBuilder();
-        boolean offline = !anchor.isBuyable() || anchor.getStock() == null || anchor.getStock() <= 0;
-        if (offline) {
-            sb.append("这款商品「").append(anchor.getName()).append("」目前已停止销售或库存为 0，暂时无法购买。");
-        }
-
-        if (containsAny(lower, "价格", "多少钱", "几块", "售价", "便宜", "贵", "价位")) {
-            sb.append("「").append(anchor.getName()).append("」当前售价 ").append(yuan(anchor.getPriceCents())).append("。");
-        }
-        if (containsAny(lower, "库存", "现货", "还有", "缺货", "有货")) {
-            sb.append(offline ? "" : "当前可售库存 " + anchor.getStock() + " 件。");
-        }
-        if (containsAny(lower, "尺寸", "大小", "重量", "多大", "多长", "多高", "规格", "参数", "型号", "材质",
-                "材料", "容量", "颜色", "用法", "怎么用", "洗碗机", "功能", "特点", "区别")) {
-            String description = feed.plainDescription(anchor, 400);
-            if (description.isBlank()) {
-                sb.append("卖家没有在商品描述里填写具体参数，系统里查不到，建议直接咨询卖家。");
-            } else {
-                sb.append("商品描述原文：").append(description).append(' ');
-                sb.append("描述里没写到的参数，系统里查不到，建议以卖家确认为准。");
-            }
-        }
-        if (containsAny(lower, "刻字", "定制", "加价", "工期", "几天", "多久能到", "发货时间")) {
-            sb.append("系统里没有记录刻字、定制加价与定制工期的具体政策，无法给出准确答案，"
-                    + "建议联系卖家确认，避免给您错误信息。");
-        }
-        if (containsAny(lower, "退", "换", "售后", "退款", "运费", "到账", "不满意")) {
-            sb.append(AFTER_SALE_POLICY);
-        }
-
-        if (sb.length() == 0) {
-            sb.append("关于「").append(anchor.getName()).append("」，系统里的信息是：")
-                    .append("售价 ").append(yuan(anchor.getPriceCents()));
-            if (!offline) sb.append("，可售库存 ").append(anchor.getStock()).append(" 件");
-            String description = feed.plainDescription(anchor, 200);
-            if (!description.isBlank()) sb.append("，描述：").append(description);
-            sb.append("。您想了解价格、库存、参数、定制还是售后？系统里没记录的内容我会如实说明查不到。");
-        }
-        return sb.toString();
-    }
+    // ==================== 下单拒绝（BR-94） ====================
 
     private String orderDecline(ProductEntity anchor) {
         String subject = anchor == null ? "下单与付款" : "下单购买「" + anchor.getName() + "」";
         return "抱歉，" + subject + "我这边不承担。商家智能体只负责答疑，不能替您生成订单或收款。"
                 + "请您回到平台购物智能体完成加入购物车与结算下单，订单生成后在商城网页里完成支付即可。"
                 + (anchor == null ? "" : "如果您想确认规格或库存，我可以继续帮您核对。");
-    }
-
-    // ==================== 小工具 ====================
-
-    private boolean isProductSearchQuestion(String question) {
-        return containsAny(question, "什么", "哪些", "推荐", "有没有", "能不能买");
-    }
-
-    private boolean containsAny(String text, String... needles) {
-        for (String needle : needles) {
-            if (text.contains(needle)) return true;
-        }
-        return false;
-    }
-
-    private String yuan(long cents) {
-        return String.format(Locale.ROOT, "%.2f 元", cents / 100.0d);
     }
 }

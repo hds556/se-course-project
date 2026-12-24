@@ -348,6 +348,29 @@ def run_stage_4(base_url: str, api_key: str, products: list[dict[str, Any]]) -> 
         "status": "PASS",
         "detail": "不存在商品 products=[]；下单请求明确拒绝并引导回平台智能体",
     })
+
+    # 4.4 整店提问（不带 product_id）：平台可以不指定商品，直接问店铺整体
+    c_store, _, chat_store, elapsed_store = request_json(
+        f"{base_url}/api/agent/chat",
+        "POST",
+        {"Authorization": f"Bearer {api_key}"},
+        {"session_id": "self-test-chat-store", "question": "你们店卖什么商品？有什么推荐吗？"},
+        timeout=15.0,
+    )
+    check(c_store == 200 and isinstance(chat_store, dict), f"整店提问期望 200，实际 {c_store}: {chat_store}")
+    store_answer = chat_store.get("answer", "")
+    check(isinstance(store_answer, str) and store_answer.strip(), "整店提问 answer 不能为空")
+    store_recs = chat_store.get("products", [])
+    check(isinstance(store_recs, list) and len(store_recs) <= 3, f"整店推荐数量不得超过 3 个: {store_recs}")
+    for rid in store_recs:
+        check(str(rid) in feed_ids, f"整店推荐 id={rid} 不在 feed 可发现范围内")
+    check(any(p["name"] in store_answer for p in products[:3]) or "在售商品" in store_answer,
+          f"整店提问应基于真实在售商品作答: {store_answer}")
+    checks.append({
+        "name": "整店提问（不传 product_id）",
+        "status": "PASS",
+        "detail": f"200 ({elapsed_store*1000:.0f}ms), 推荐={store_recs}",
+    })
     return {"stage": 4, "name": "阶段 4 · 商家智能体答疑与推荐", "status": "PASS", "checks": checks}
 
 

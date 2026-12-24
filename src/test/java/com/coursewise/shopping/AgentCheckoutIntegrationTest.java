@@ -97,7 +97,8 @@ class AgentCheckoutIntegrationTest {
 
     private ObjectNode body(int quantity) {
         ObjectNode b = mapper.createObjectNode().put("currency", "CNY");
-        b.putObject("buyer").put("email", " Buyer@Example.com ").put("name", "测试客户");
+        b.putObject("buyer").put("email", " Buyer@Example.com ").put("name", "测试客户")
+                .put("phone", "13800000000");
         b.put("fulfillment_address", "上海市测试路 1 号");
         b.putArray("line_items").addObject().put("product_id", String.valueOf(productId)).put("quantity", quantity);
         return b;
@@ -406,7 +407,7 @@ class AgentCheckoutIntegrationTest {
             assertEquals("UNAUTHORIZED", json(raw("POST", "/checkout_sessions", "create", body(1).toString(), auth, VERSION), 401).path("code").asText());
         }
         for (String version : Arrays.asList(null, "old-version")) {
-            assertEquals("header.API-Version", json(raw("POST", "/checkout_sessions", "create", body(1).toString(), "Bearer " + KEY, version), 400).path("param").asText());
+            assertEquals("$.headers.API-Version", json(raw("POST", "/checkout_sessions", "create", body(1).toString(), "Bearer " + KEY, version), 400).path("param").asText());
         }
         assertEquals("header.Idempotency-Key", json(send("POST", "/checkout_sessions", null, body(1)), 400).path("param").asText());
         String id = create(1);

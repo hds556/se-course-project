@@ -130,7 +130,8 @@ class AgentRegistrationSelfTestIntegrationTest {
         // Stage 3: 创建结算会话 → 幂等重放 → 更新 → 完成下单 → 重复 complete 返回 409
         String idemKey = UUID.randomUUID().toString();
         ObjectNode createSession = mapper.createObjectNode();
-        createSession.putObject("buyer").put("id", "b-1").put("name", "自测用户").put("email", "reg-self@example.com");
+        createSession.putObject("buyer").put("id", "b-1").put("name", "自测用户").put("email", "reg-self@example.com")
+                .put("phone", "13800000000");
         createSession.putArray("line_items").addObject().put("id", String.valueOf(first.getId())).put("quantity", 2);
         createSession.put("currency", "CNY");
 

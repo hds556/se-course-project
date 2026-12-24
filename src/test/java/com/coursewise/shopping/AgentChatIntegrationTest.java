@@ -162,8 +162,10 @@ class AgentChatIntegrationTest {
         JsonNode body = chat(cup.getId(), "这个杯子能刻字吗？刻字要加多少钱？");
         String answer = body.path("answer").asText();
         assertTrue(answer.contains("刻字"), answer);
-        assertTrue(answer.contains("查不到") || answer.contains("不确定") || answer.contains("无法"),
-                "没有依据时必须如实说明，不得编造：" + answer);
+        assertTrue(answer.contains("查不到") || answer.contains("不确定") || answer.contains("无法")
+                        || answer.contains("没有记录"), "没有依据时必须如实说明，不得编造：" + answer);
+        assertTrue(answer.contains("卖家") || answer.contains("咨询"),
+                "不能只丢一句查不到，要给出可执行下一步：" + answer);
     }
 
     @Test
@@ -192,14 +194,34 @@ class AgentChatIntegrationTest {
     }
 
     @Test
-    void questionWithoutProductSaysItCannotFind() throws Exception {
+    void questionWithoutProductAnswersWithStorefrontNotFabrication() throws Exception {
+        // 平台可以不带 product_id 来问整店问题：回答只能来自真实可发现商品，不得编造。
         ObjectNode request = mapper.createObjectNode();
         request.put("session_id", "s-2");
-        request.put("question", "你们卖电动汽车吗？");
+        request.put("question", "你们卖什么杯子？有什么推荐吗？");
         JsonNode body = mapper.readTree(post("/api/agent/chat", "Bearer " + API_KEY,
                 mapper.writeValueAsString(request)).body());
         String answer = body.path("answer").asText();
-        assertTrue(answer.contains("没有找到") || answer.contains("查不到"), answer);
+        assertTrue(answer.contains("真空不锈钢保温杯") || answer.contains("陶瓷马克杯"),
+                "应列出真实在售商品：" + answer);
+        assertTrue(answer.contains("89.00") || answer.contains("89"), answer);
+        // 推荐来自 feed，且数量不超过 3
+        JsonNode rec = body.path("products");
+        assertTrue(rec.isArray() && rec.size() <= 3, body.toString());
+    }
+
+    @Test
+    void explicitUnknownProductIdSaysCannotFind() throws Exception {
+        // 带了 product_id 但商品不存在：必须如实说找不到，不得编造。
+        ObjectNode request = mapper.createObjectNode();
+        request.put("session_id", "s-3");
+        request.put("question", "这个多少钱？");
+        request.putObject("context").put("product_id", "999999");
+        JsonNode body = mapper.readTree(post("/api/agent/chat", "Bearer " + API_KEY,
+                mapper.writeValueAsString(request)).body());
+        String answer = body.path("answer").asText();
+        assertTrue(answer.contains("没有找到") || answer.contains("查不到")
+                        || answer.contains("不存在"), answer);
         assertEquals(0, body.path("products").size(), body.toString());
     }
 

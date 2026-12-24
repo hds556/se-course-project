@@ -96,6 +96,14 @@ public class AgentDiscoveryController {
         ObjectNode chat = mapper.createObjectNode();
         chat.put("method", "POST");
         chat.put("url", base + "/api/agent/chat");
+        // 平台可以不传 product_id（整店提问），因此把可选参数在发现文档里显式说明，
+        // 避免调用方误以为 context.product_id 必填。
+        ObjectNode chatParams = mapper.createObjectNode();
+        chatParams.put("session_id", "required");
+        chatParams.put("question", "required");
+        chatParams.put("context.product_id", "optional");
+        chatParams.put("context.history", "optional");
+        chat.set("params", chatParams);
         endpoints.set("merchant_chat", chat);
         root.set("endpoints", endpoints);
 

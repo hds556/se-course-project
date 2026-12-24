@@ -10,6 +10,10 @@ public interface CustomerRepository extends JpaRepository<CustomerEntity, Long> 
 
     Optional<CustomerEntity> findByEmail(String email);
 
+    /** 按手机号定位客户（H2：平台智能体的买家身份锚点是手机号）。 */
+    Optional<CustomerEntity> findByPhone(String phone);
+
+
     /** 凭用户名定位客户（用户名唯一，登录凭证）。 */
     Optional<CustomerEntity> findByUsername(String username);
 

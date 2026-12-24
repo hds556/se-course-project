@@ -162,10 +162,14 @@ class ProductHeatAndRecommendationIntegrationTest {
             assertEquals(3L, mapper.readTree(resp.body()).path("viewCount").asLong());
         }
 
-        // 4) 未满 24 小时仍不加，满 24 小时后再次打开 +1
-        viewService.setClock(Clock.fixed(t0.plus(Duration.ofHours(23).plusMinutes(59)), ZoneOffset.UTC));
+        // 4) 未满 24 小时仍不加；满 24 小时后再次打开 +1
+        // 注意：FR-X-02 验收 2 要求重复浏览仍把该商品移到最前，所以「浏览更新时间」每次浏览都会刷新，
+        // 24h 去重窗口是滑动窗口（从最近一次浏览起算）。下面 23h59 的那次访问本身会把窗口重置到
+        // 23:59，因此「满 24h 后 +1」的时刻应从这次访问重新起算（即 23:59 + 24h），而不是 t0+24h。
+        Instant lastSeen = t0.plus(Duration.ofHours(23).plusMinutes(59));
+        viewService.setClock(Clock.fixed(lastSeen, ZoneOffset.UTC));
         assertEquals(3L, mapper.readTree(get("/api/products/" + cup.getId(), buyerCookie).body()).path("viewCount").asLong());
-        viewService.setClock(Clock.fixed(t0.plus(Duration.ofHours(24)), ZoneOffset.UTC));
+        viewService.setClock(Clock.fixed(lastSeen.plus(Duration.ofHours(24)), ZoneOffset.UTC));
         assertEquals(4L, mapper.readTree(get("/api/products/" + cup.getId(), buyerCookie).body()).path("viewCount").asLong());
 
         // 5) 浏览量只作统计，绝不改变商品乐观锁 version（BR-X-01）

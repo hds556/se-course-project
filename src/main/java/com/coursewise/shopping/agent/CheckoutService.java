@@ -88,8 +88,13 @@ public class CheckoutService {
             requireObject(body);
             ObjectNode state = load(id);
             if ("completed".equals(state.path("status").asText())) {
+                // S3：同一会话重复 complete 返回 409 ORDER_ALREADY_EXISTS，但响应里带上原订单
+                // （order.id / checkout_session_id / permalink_url），方便平台智能体幂等续接。
+                ObjectNode view = view(state, base);
+                JsonNode order = state.path("order");
+                if (order.isObject()) view.set("order", order.deepCopy());
                 throw new CheckoutException(AgentErrorCode.ORDER_ALREADY_EXISTS, HttpStatus.CONFLICT,
-                        "该会话已生成订单", "id", view(state, base));
+                        "该会话已生成订单", "id", view);
             }
             requireInProgress(state, base);
             ArrayNode lines = (ArrayNode) state.get("line_items");
@@ -139,13 +144,21 @@ public class CheckoutService {
 
     private CustomerEntity buyerCustomer(JsonNode buyer) {
         String email = buyer.path("email").asText();
-        return customers.findByEmail(email).orElseGet(() -> {
+        String phone = buyer.path("phone").asText("").trim();
+        // H2：买家身份以手机号为归属依据（平台要求「按 phone 匹配客户」），
+        // 不再按 email 匹配；新建兜底客户时把 phone 写入，而不是留空。
+        // 兜底：历史上按 email 建过客户（phone 为空）的，按手机号查不到时再按 email 认领，
+        // 把 phone 补上，避免同一买家因为老数据分叉成两个账户 / 撞 email 唯一约束。
+        return customers.findByPhone(phone).or(() -> customers.findByEmail(email).map(existing -> {
+            existing.setPhone(phone);
+            return customers.saveAndFlush(existing);
+        })).orElseGet(() -> {
             CustomerEntity customer = new CustomerEntity();
             customer.setUsername("agent_" + UUID.randomUUID());
             customer.setNickname(buyer.path("name").asText(email.substring(0, email.indexOf('@'))));
             customer.setEmail(email);
             customer.setPasswordHash("");
-            customer.setPhone("");
+            customer.setPhone(phone);
             customer.setPendingClaim(true);
             customer.setRegisteredAt(now());
             return customers.saveAndFlush(customer);
@@ -176,6 +189,12 @@ public class CheckoutService {
             catch (IllegalArgumentException e) { throw bad("buyer.email", e.getMessage()); }
             if (email == null) throw bad("buyer.email", "买家邮箱为必填项");
             buyer.put("email", email);
+            // H1：买家手机号为必填项（买家身份锚点），缺失/空白时给出 param=$.buyer.phone
+            String buyerPhone = buyer.path("phone").asText("").trim();
+            if (buyerPhone.isEmpty())
+                throw bad("buyer.phone", "买家手机号为必填项");
+            if (buyerPhone.length() > 20)
+                throw bad("buyer.phone", "买家手机号最多 20 位");
             if (!buyer.hasNonNull("name")) {
                 String name = (buyer.path("first_name").asText("") + " " + buyer.path("last_name").asText("")).trim();
                 buyer.put("name", name.isEmpty() ? email.substring(0, email.indexOf('@')) : name);

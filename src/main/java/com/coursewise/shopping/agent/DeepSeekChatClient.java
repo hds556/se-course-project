@@ -49,16 +49,32 @@ public class DeepSeekChatClient {
     }
 
     /**
-     * 发起一次非流式对话。
+     * 发起一次非流式对话（使用配置的默认超时与温度）。
      *
      * @return 模型回复正文（{@code choices[0].message.content}）
      * @throws AgentErrors.AgentFailure 上游不可用 / 超时 / 响应格式异常
      */
     public String complete(List<Message> messages) {
+        return complete(messages, null, null);
+    }
+
+    /**
+     * 发起一次带超时与温度覆盖的非流式对话。
+     *
+     * <p>商家智能体的两阶段流水线（问题分析 / 组织回答）共用同一个模型与同一个客户端，
+     * 只是各自需要独立的超时预算：分析阶段快了可提前结束，慢了要及时放弃并回退规则分析，
+     * 不能把整体 10 秒预算吃光（BR-95）。因此这里允许调用方显式传入单次超时。
+     *
+     * @param timeout     单次调用超时；为 null 时用配置默认值
+     * @param temperature 覆盖温度；为 null 时用配置默认值
+     */
+    public String complete(List<Message> messages, Duration timeout, Double temperature) {
         AgentProperties.Llm llm = properties.getLlm();
         if (!llm.configured()) {
             throw new AgentErrors.AgentFailure("大模型未配置", "llm", null);
         }
+        Duration effectiveTimeout = timeout == null ? llm.getTimeout() : timeout;
+        double effectiveTemperature = temperature == null ? llm.getTemperature() : temperature;
         String url = trimTrailingSlash(llm.getBaseUrl()) + "/chat/completions";
 
         ObjectNode payload = mapper.createObjectNode();
@@ -67,14 +83,14 @@ public class DeepSeekChatClient {
         for (Message message : messages) {
             array.addObject().put("role", message.role()).put("content", message.content());
         }
-        payload.put("temperature", llm.getTemperature());
+        payload.put("temperature", effectiveTemperature);
         payload.put("max_tokens", llm.getMaxTokens());
         payload.put("stream", false);
 
         HttpRequest request;
         try {
             request = HttpRequest.newBuilder(URI.create(url))
-                    .timeout(llm.getTimeout())
+                    .timeout(effectiveTimeout)
                     .header("Content-Type", "application/json")
                     .header("Authorization", "Bearer " + llm.getApiKey())
                     .header("Accept", "application/json")

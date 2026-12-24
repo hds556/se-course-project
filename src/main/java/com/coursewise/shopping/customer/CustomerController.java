@@ -42,6 +42,20 @@ public class CustomerController {
                 .body(Map.of("ok", true));
     }
 
+    /** S7/S8：发送手机验证码（本地内存投递，验证码回在 devCode，方便验收）。 */
+    @PostMapping("/api/customer/login-code")
+    public ObjectNode sendLoginCode(@RequestBody Map<String, String> body) {
+        return customers.sendLoginCode(body.get("phone"));
+    }
+
+    /** S7：凭手机号 + 验证码登录，成功后同样下发 customer_session Cookie。 */
+    @PostMapping("/api/customer/login-by-phone")
+    public ResponseEntity<Map<String, Boolean>> loginByPhone(@RequestBody Map<String, String> body) {
+        String token = customers.loginByPhone(body.get("phone"), body.get("code"));
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie(token, false).toString())
+                .body(Map.of("ok", true));
+    }
+
     /** 当前登录客户信息（未登录返回 401，由前端跳转登录页）。 */
     @GetMapping("/api/customer/me")
     public ObjectNode me(@CookieValue(name = "customer_session", required = false) String session) {

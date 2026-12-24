@@ -51,6 +51,15 @@ public class CustomerService {
     /** 客户会话：token -> customerId，存内存，重启失效需重新登录（与卖家会话一致，T-12）。 */
     private final Map<String, Long> sessions = new ConcurrentHashMap<>();
 
+    /** 手机验证码（S7/S8）：手机号 -> {code, expiresAtEpochMs}，本地内存投递（S8 自定口径）。 */
+    private final Map<String, SmsCode> smsCodes = new ConcurrentHashMap<>();
+
+    /** 验证码有效期 5 分钟，一次性使用（S8 自定口径）。 */
+    private static final long SMS_CODE_TTL_MS = 5 * 60 * 1000L;
+    private static final java.util.regex.Pattern PHONE = java.util.regex.Pattern.compile("^1\\d{10}$");
+
+    private record SmsCode(String code, long expiresAt) {}
+
     public CustomerService(ObjectMapper mapper, CustomerRepository customers,
                            IntentRepository intents, ProductRepository products,
                            com.coursewise.shopping.repository.AddressRepository addresses,
@@ -137,6 +146,53 @@ public class CustomerService {
                 || !passwordEncoder.matches(password == null ? "" : password, customer.getPasswordHash())) {
             throw error(HttpStatus.UNAUTHORIZED, null, "用户名或密码错误");
         }
+        String token = java.util.UUID.randomUUID().toString();
+        sessions.put(token, customer.getId());
+        return token;
+    }
+
+    // ==================== S7/S8 手机号 + 验证码登录 ====================
+
+    /**
+     * S7/S8：向手机号发送登录验证码（本地内存投递，无真实短信网关）。
+     *
+     * <p>S8 口径：验证码直接回在响应里（{@code devCode}），方便本地验收与自动化测试；
+     * 有效期 5 分钟、一次性使用。
+     */
+    public ObjectNode sendLoginCode(String phone) {
+        String normalized = phone == null ? "" : phone.trim();
+        if (!PHONE.matcher(normalized).matches()) {
+            throw error(HttpStatus.BAD_REQUEST, "phone", "请输入正确的 11 位手机号");
+        }
+        String code = String.valueOf(100000 + new java.security.SecureRandom().nextInt(900000));
+        smsCodes.put(normalized, new SmsCode(code, System.currentTimeMillis() + SMS_CODE_TTL_MS));
+        return mapper.createObjectNode().put("ok", true).put("phone", normalized)
+                .put("devCode", code).put("expiresInSeconds", SMS_CODE_TTL_MS / 1000);
+    }
+
+    /**
+     * S7：凭手机号 + 验证码登录；成功返回会话 token（与密码登录共用同一会话存储）。
+     * 手机号必须对应已存在的客户（登录不自动注册）。
+     */
+    public String loginByPhone(String phone, String code) {
+        String normalized = phone == null ? "" : phone.trim();
+        if (!PHONE.matcher(normalized).matches()) {
+            throw error(HttpStatus.BAD_REQUEST, "phone", "请输入正确的 11 位手机号");
+        }
+        if (code == null || code.isBlank()) {
+            throw error(HttpStatus.BAD_REQUEST, "code", "请输入验证码");
+        }
+        SmsCode saved = smsCodes.get(normalized);
+        if (saved == null || saved.expiresAt() < System.currentTimeMillis()) {
+            smsCodes.remove(normalized);
+            throw error(HttpStatus.BAD_REQUEST, "code", "验证码已过期，请重新发送");
+        }
+        if (!saved.code().equals(code.trim())) {
+            throw error(HttpStatus.BAD_REQUEST, "code", "验证码不正确");
+        }
+        CustomerEntity customer = customers.findByPhone(normalized)
+                .orElseThrow(() -> error(HttpStatus.UNAUTHORIZED, null, "该手机号尚未注册"));
+        smsCodes.remove(normalized);
         String token = java.util.UUID.randomUUID().toString();
         sessions.put(token, customer.getId());
         return token;
