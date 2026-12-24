@@ -153,7 +153,7 @@ def run_stage_2(base_url: str, api_key: str, products: list[dict[str, Any]], buy
         "Idempotency-Key": idem,
     }
     payload = {
-        "buyer": {"email": buyer_email},
+        "buyer": {"email": buyer_email, "phone": "13800000099"},
         "line_items": [{"id": first["id"], "quantity": 1}],
     }
     code, rh, body, elapsed = request_json(f"{base_url}/carts", "POST", hdrs, payload)
@@ -207,7 +207,7 @@ def run_stage_3(base_url: str, api_key: str, products: list[dict[str, Any]], buy
     # 3.1 创建 & 幂等 & 检索 & 更新 & 取消测试会话（零库存副作用）
     idem1 = str(uuid.uuid4())
     create_payload = {
-        "buyer": {"id": "platform-buyer-self-test", "name": "自测买家", "email": buyer_email},
+        "buyer": {"id": "platform-buyer-self-test", "name": "自测买家", "email": buyer_email, "phone": "13800000099"},
         "line_items": [{"id": target["id"], "quantity": 1}],
         "currency": "CNY",
     }
