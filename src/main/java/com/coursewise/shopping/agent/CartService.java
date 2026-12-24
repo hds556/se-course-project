@@ -54,6 +54,8 @@ public class CartService {
             state.put("id", "cart_" + UUID.randomUUID());
             state.put("status", "active");
             state.put("created_at", now());
+            // 协议响应要求 expires_at（以 Z 结尾）；购物车为估算容器，默认有效期 24 小时。
+            state.put("expires_at", Instant.now().plusSeconds(86_400).toString());
             apply(state, body, true);
             save(state);
             return view(state, base);
@@ -238,7 +240,41 @@ public class CartService {
     /** 与 B 的 view 同构：补 links（self/update/cancel），不给 complete。 */
     private ObjectNode view(ObjectNode state, String base) {
         ObjectNode result = state.deepCopy();
-        String url = base + "/carts/" + state.path("id").asText();
+        String id = state.path("id").asText();
+        // 协议要求响应含 totals（估算值：单价×数量汇总）与行级 totals；此处按当前明细汇总补全。
+        long subtotal = 0;
+        JsonNode lines = result.path("line_items");
+        if (lines.isArray()) {
+            for (JsonNode line : lines) {
+                if (!(line instanceof ObjectNode)) continue;
+                ObjectNode l = (ObjectNode) line;
+                long unit = l.path("unit_price").asLong(0);
+                int qty = l.path("quantity").asInt(0);
+                long lineTotal = unit * qty;
+                subtotal += lineTotal;
+                l.put("line_total", lineTotal);
+                ArrayNode lineTotals = l.putArray("totals");
+                lineTotals.addObject().put("type", "subtotal").put("amount", lineTotal);
+                if (l.path("item").isObject()) {
+                    ObjectNode item = (ObjectNode) l.path("item");
+                    item.put("name", l.path("name").asText(""));
+                    item.put("unit_amount", unit);
+                }
+            }
+        }
+        ArrayNode totals = result.putArray("totals");
+        totals.addObject().put("type", "subtotal").put("amount", subtotal);
+        totals.addObject().put("type", "total").put("amount", subtotal);
+        // 协议响应字段：continue_url（跳回 Web 购物车）与 expires_at（以 Z 结尾）。
+        if (!result.hasNonNull("continue_url"))
+            result.put("continue_url", base + "/cart.html?id=" + id);
+        if (!result.hasNonNull("expires_at")) {
+            Instant created = Instant.now();
+            try { created = Instant.parse(state.path("created_at").asText()); }
+            catch (Exception ignored) { }
+            result.put("expires_at", created.plusSeconds(86_400).toString());
+        }
+        String url = base + "/carts/" + id;
         ArrayNode links = result.putArray("links");
         links.addObject().put("rel", "self").put("href", url).put("method", "GET");
         links.addObject().put("rel", "update").put("href", url).put("method", "PUT");
