@@ -76,7 +76,19 @@ public class CatalogService {
         if (admin) auth.requireSession(session);
         if (page < 1) throw bad("page", "页码必须大于等于 1");
         if (size < 1 || size > 60) throw bad("size", "每页条数须为 1 至 60");
-        if (categoryId != null) requireLeaf(categoryId);
+        // 容错：选中一级分类时，按其全部子分类商品过滤（历史数据曾有商品直接挂一级分类；正常发布只允许挂二级分类）。
+        List<Long> filterCategoryIds = null;
+        if (categoryId != null) {
+            CategoryEntity picked = requireCategory(categoryId);
+            if (picked.getParentId() == null) {
+                filterCategoryIds = new ArrayList<>();
+                filterCategoryIds.add(picked.getId());
+                for (CategoryEntity child : categories.findByParentId(picked.getId())) filterCategoryIds.add(child.getId());
+            } else {
+                filterCategoryIds = List.of(picked.getId());
+            }
+        }
+        final List<Long> effectiveCategoryIds = filterCategoryIds;
         Sort ordering = resolveSort(sort);
         String keyword = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         Specification<ProductEntity> spec = (root, criteria, cb) -> {
@@ -85,7 +97,8 @@ public class CatalogService {
             filters.add(cb.isNotNull(root.get("stock")));
             filters.add(cb.equal(root.get("status"), ProductStatus.active));
             filters.add(cb.greaterThan(root.get("stock"), 0L));
-            if (categoryId != null) filters.add(cb.equal(root.get("categoryId"), categoryId));
+            if (effectiveCategoryIds != null)
+                filters.add(root.get("categoryId").in(effectiveCategoryIds));
             if (!keyword.isEmpty()) {
                 String like = "%" + keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
                 filters.add(cb.or(cb.like(cb.lower(root.get("name")), like, '\\'),
@@ -352,9 +365,12 @@ public class CatalogService {
         if (p.getCategoryId() == null) {
             node.putNull("category");
         } else {
-            CategoryEntity leaf = requireCategory(p.getCategoryId());
-            ObjectNode category = categoryView(leaf);
-            category.put("parentName", requireCategory(leaf.getParentId()).getName());
+            CategoryEntity categoryEntity = requireCategory(p.getCategoryId());
+            ObjectNode category = categoryView(categoryEntity);
+            // 容错：历史脏数据里商品可能直接挂在一级分类上（parentId 为空），不因 parentName 抛 400。
+            category.put("parentName", categoryEntity.getParentId() == null
+                    ? categoryEntity.getName()
+                    : requireCategory(categoryEntity.getParentId()).getName());
             node.set("category", category);
         }
         if (full) {
