@@ -141,6 +141,8 @@ class AgentCheckoutIntegrationTest {
         assertTrue(relations.containsAll(List.of("self", "complete")));
         assertTrue(state.path("line_items").get(0).path("unit_price").isIntegralNumber());
         assertTrue(state.path("line_items").get(0).path("line_total").isIntegralNumber());
+        assertEquals("subtotal", state.path("totals").get(0).path("label").asText());
+        assertEquals("total", state.path("totals").get(1).path("label").asText());
     }
 
     @Test
@@ -474,5 +476,52 @@ class AgentCheckoutIntegrationTest {
         ObjectNode minimal = mapper.createObjectNode();
         minimal.putArray("line_items").addObject().put("id", String.valueOf(productId)).put("quantity", 1);
         assertEquals(201, send("POST", "/checkout_sessions", UUID.randomUUID().toString(), minimal).statusCode());
+    }
+
+    @Test
+    void existingAndNewBuyersReceiveTheSameCompletedContract() throws Exception {
+        String registeredPhone = "13800000001";
+        String newPhone = "13800000002";
+        long registeredId = customerService.register("existing-checkout", "password123", registeredPhone, null).path("id").asLong();
+        assertTrue(customers.findByPhone(newPhone).isEmpty());
+
+        ObjectNode quote = empty();
+        quote.putArray("line_items").addObject().put("id", Long.toString(productId)).put("quantity", 1);
+        for (String phone : List.of(registeredPhone, newPhone)) {
+            String id = json(send("POST", "/checkout_sessions", UUID.randomUUID().toString(), quote), 201)
+                    .path("id").asText();
+            ObjectNode confirm = empty();
+            confirm.putObject("buyer").put("phone", phone);
+            confirm.putObject("shipping_address").put("address", "测试路 1 号");
+            String key = UUID.randomUUID().toString();
+            JsonNode completed = json(send("POST", path(id) + "/complete", key, confirm), 200);
+            fullState(completed, "completed");
+            JsonNode order = completed.path("order");
+            String orderNumber = order.path("id").textValue();
+            assertNotNull(orderNumber);
+            assertEquals(id, order.path("checkout_session_id").asText());
+            assertTrue(order.path("permalink_url").asText().endsWith("?orderId=" + orderNumber));
+            var customer = customers.findByPhone(phone).orElseThrow();
+            var saved = orders.findById(Long.parseLong(orderNumber)).orElseThrow();
+            assertEquals(customer.getId(), saved.getCustomerId());
+            assertEquals("测试路 1 号", saved.getAddressSnapshot());
+            assertEquals(phone.equals(newPhone), customer.isPendingClaim());
+            if (phone.equals(registeredPhone)) assertEquals(registeredId, customer.getId());
+
+            // Simulate a response recorded by the previous release before replaying the same request.
+            for (var cached : replays.findAll()) {
+                ObjectNode old = (ObjectNode) mapper.readTree(cached.getResponseJson());
+                if (!order.equals(old.path("order"))) continue;
+                ((ObjectNode) old.path("order")).put("id", saved.getId());
+                old.path("totals").forEach(value -> ((ObjectNode) value).remove("label"));
+                cached.setResponseJson(old.toString());
+                replays.saveAndFlush(cached);
+            }
+            HttpResponse<String> replay = send("POST", path(id) + "/complete", key, confirm);
+            assertEquals(completed, json(replay, 200));
+            assertEquals("true", replay.headers().firstValue("Idempotent-Replayed").orElseThrow());
+        }
+        assertEquals(2, orders.count());
+        assertEquals(8, stock());
     }
 }

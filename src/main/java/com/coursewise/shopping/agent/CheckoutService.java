@@ -91,12 +91,11 @@ public class CheckoutService {
                 // S3：同一会话重复 complete 返回 409 ORDER_ALREADY_EXISTS，但响应里带上原订单
                 // （order.id / checkout_session_id / permalink_url），方便平台智能体幂等续接。
                 ObjectNode view = view(state, base);
-                JsonNode order = state.path("order");
-                if (order.isObject()) view.set("order", order.deepCopy());
                 throw new CheckoutException(AgentErrorCode.ORDER_ALREADY_EXISTS, HttpStatus.CONFLICT,
                         "该会话已生成订单", "id", view);
             }
             requireInProgress(state, base);
+            applyBuyerAndAddress(state, body);
             // H1：complete 时买家手机号为必填项（买家身份锚点）；缺失/空白 → 400 INVALID_PARAMS，param=$.buyer.phone
             String completePhone = state.path("buyer").path("phone").asText("").trim();
             if (completePhone.isEmpty())
@@ -187,53 +186,8 @@ public class CheckoutService {
                 throw bad("currency", "目前仅支持 CNY");
             state.put("currency", "CNY");
         }
-        if (creating || body.has("buyer")) {
-            JsonNode input = body.get("buyer");
-            // 协议示例允许 create 时暂不传 buyer（buyer 字段可选），后续 update 或 complete 再补。
-            if (input == null) {
-                if (creating) state.putObject("buyer");
-            } else {
-                if (!input.isObject()) throw bad("buyer", "buyer 必须为对象");
-                ObjectNode buyer = creating ? mapper.createObjectNode() : ((ObjectNode) state.get("buyer")).deepCopy();
-                // 只保存订单所需字段，不接收支付凭据等无关敏感数据。
-                for (String field : List.of("id", "email", "name", "first_name", "last_name", "phone")) {
-                    if (!input.has(field)) continue;
-                    JsonNode value = input.get(field);
-                    if (!value.isTextual() || value.asText().length() > (field.equals("email") ? 254 : 128))
-                        throw bad("buyer." + field, "买家字段必须为有效字符串");
-                    buyer.put(field, value.asText().trim());
-                }
-                // 邮箱可选（协议示例 buyer 可只有 id/name）；给了就必须是合法邮箱格式。
-                String rawEmail = buyer.path("email").asText("");
-                if (!rawEmail.isBlank()) {
-                    String email;
-                    try { email = CustomerEmails.normalize(rawEmail); }
-                    catch (IllegalArgumentException e) { throw bad("buyer.email", e.getMessage()); }
-                    buyer.put("email", email);
-                } else {
-                    buyer.remove("email");
-                }
-                // 手机号在 create/update 阶段可选，complete 时必填（H1，见 complete()）。
-                String buyerPhone = buyer.path("phone").asText("").trim();
-                if (buyerPhone.length() > 20)
-                    throw bad("buyer.phone", "买家手机号最多 20 位");
-                if (buyerPhone.isEmpty()) buyer.remove("phone");
-                if (!buyer.hasNonNull("name")) {
-                    String name = (buyer.path("first_name").asText("") + " " + buyer.path("last_name").asText("")).trim();
-                    String email = buyer.path("email").asText("");
-                    buyer.put("name", name.isEmpty()
-                            ? (email.contains("@") ? email.substring(0, email.indexOf('@')) : "顾客")
-                            : name);
-                }
-                if (buyer.path("name").asText().length() > 128) throw bad("buyer.name", "买家昵称不能超过 128 字符");
-                state.set("buyer", buyer);
-            }
-        }
-        if (body.has("fulfillment_address")) {
-            JsonNode address = body.get("fulfillment_address");
-            addressText(address); // 预先验证，避免 complete 扣库存后才发现地址非法。
-            state.set("fulfillment_address", address.deepCopy());
-        }
+        if (creating) state.putObject("buyer");
+        applyBuyerAndAddress(state, body);
         JsonNode inputLines = body.has("line_items") ? body.get("line_items") : state.get("line_items");
         ArrayNode lines = priceLines(inputLines);
         state.set("line_items", lines);
@@ -243,6 +197,52 @@ public class CheckoutService {
         totals.addObject().put("type", "total").put("amount", total);
         state.putArray("messages");
         state.put("updated_at", now());
+    }
+
+    private void applyBuyerAndAddress(ObjectNode state, JsonNode body) {
+        if (body.has("buyer")) {
+            JsonNode input = body.get("buyer");
+            if (!input.isObject()) throw bad("buyer", "buyer 必须为对象");
+            ObjectNode buyer = state.path("buyer") instanceof ObjectNode current
+                    ? current.deepCopy() : mapper.createObjectNode();
+            // 只保存订单所需字段，不接收支付凭据等无关敏感数据。
+            for (String field : List.of("id", "email", "name", "first_name", "last_name", "phone")) {
+                if (!input.has(field)) continue;
+                JsonNode value = input.get(field);
+                if (!value.isTextual() || value.asText().length() > (field.equals("email") ? 254 : 128))
+                    throw bad("buyer." + field, "买家字段必须为有效字符串");
+                buyer.put(field, value.asText().trim());
+            }
+            // 邮箱可选（协议示例 buyer 可只有 id/name）；给了就必须是合法邮箱格式。
+            String rawEmail = buyer.path("email").asText("");
+            if (!rawEmail.isBlank()) {
+                String email;
+                try { email = CustomerEmails.normalize(rawEmail); }
+                catch (IllegalArgumentException e) { throw bad("buyer.email", e.getMessage()); }
+                buyer.put("email", email);
+            } else {
+                buyer.remove("email");
+            }
+            // 手机号在 create/update 阶段可选，complete 时必填（H1，见 complete()）。
+            String buyerPhone = buyer.path("phone").asText("").trim();
+            if (buyerPhone.length() > 20)
+                throw bad("buyer.phone", "买家手机号最多 20 位");
+            if (buyerPhone.isEmpty()) buyer.remove("phone");
+            if (!buyer.hasNonNull("name")) {
+                String name = (buyer.path("first_name").asText("") + " " + buyer.path("last_name").asText("")).trim();
+                String email = buyer.path("email").asText("");
+                buyer.put("name", name.isEmpty()
+                        ? (email.contains("@") ? email.substring(0, email.indexOf('@')) : "顾客")
+                        : name);
+            }
+            if (buyer.path("name").asText().length() > 128) throw bad("buyer.name", "买家昵称不能超过 128 字符");
+            state.set("buyer", buyer);
+        }
+        JsonNode address = body.has("shipping_address") ? body.get("shipping_address") : body.get("fulfillment_address");
+        if (address != null) {
+            addressText(address); // 预先验证，避免 complete 扣库存后才发现地址非法。
+            state.set("fulfillment_address", address.deepCopy());
+        }
     }
 
     private ArrayNode priceLines(JsonNode input) {
@@ -323,7 +323,7 @@ public class CheckoutService {
                 if (!cached.getFingerprint().equals(fingerprint))
                     throw new CheckoutException(AgentErrorCode.INVALID_PARAMS, HttpStatus.CONFLICT,
                             "同一幂等键不能用于不同请求内容", "header.Idempotency-Key", null);
-                return new Result(cached.getStatus(), parse(cached.getResponseJson()), true);
+                return new Result(cached.getStatus(), protocolFields(parse(cached.getResponseJson())), true);
             }
             ObjectNode response = action.get();
             CheckoutReplayEntity replay = new CheckoutReplayEntity();
@@ -373,7 +373,17 @@ public class CheckoutService {
         links.addObject().put("rel", "complete").put("href", url + "/complete").put("method", "POST");
         if (result.has("order")) ((ObjectNode) result.get("order"))
                 .put("permalink_url", base + "/orders.html?orderId=" + result.path("order").path("id").asLong());
-        return result;
+        return protocolFields(result);
+    }
+
+    private ObjectNode protocolFields(ObjectNode response) {
+        for (JsonNode value : response.path("totals")) {
+            if (value instanceof ObjectNode total && total.path("type").isTextual() && !total.has("label"))
+                total.put("label", total.path("type").asText());
+        }
+        if (response.path("order") instanceof ObjectNode order && order.path("id").isIntegralNumber())
+            order.put("id", order.path("id").asText());
+        return response;
     }
 
     private void requireInProgress(ObjectNode state, String base) {

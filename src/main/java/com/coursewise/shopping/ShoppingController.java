@@ -18,6 +18,10 @@ public class ShoppingController {
     }
     @GetMapping("/") public ResponseEntity<byte[]> index() { return page("index.html"); }
     @GetMapping("/login.html") public ResponseEntity<byte[]> loginPage() { return page("login.html"); }
+    @GetMapping("/customer-login.html")
+    public ResponseEntity<byte[]> customerLoginPage() {
+        return page("customer-login.html");
+    }
     @GetMapping("/admin.html")
     public ResponseEntity<byte[]> admin(@CookieValue(name="seller_session", required=false) String session) {
         try { service.requireSession(session); return page("admin.html"); }
